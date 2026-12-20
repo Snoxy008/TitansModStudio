@@ -299,7 +299,7 @@ def cmd_import_issue(args):
             if old.get("author", "").lower() != r.manifest.get("author", "").lower():
                 return finish(text + f"\n\n❌ L'identifiant `{mid}` appartient déjà au mod de **{old.get('author')}**. Choisis un autre identifiant.", 1)
             if tuple(map(int, old["version"].split("."))) >= tuple(map(int, r.manifest["version"].split("."))):
-                return finish(text + f"\n\n❌ La bibliothèque a déjà la version {old['version']} : augmente "version" dans mod.json.", 1)
+                return finish(text + f"\n\n❌ La bibliothèque a déjà la version {old['version']} : augmente « version » dans mod.json.", 1)
         if apply and r.has_code and not allow_code:
             return finish(text + f"\n\n🧑‍💻 Ce mod contient du code : un mainteneur doit le relire puis lancer `scripts\\approuver-mod.cmd <numéro de l'issue>` (le code est compilé sur sa machine, avec le jeu).", 1)
         if apply:
