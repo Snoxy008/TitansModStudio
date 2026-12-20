@@ -1,0 +1,73 @@
+<!--
+  Réglages communs aux plugins du runtime. Chaque .csproj importe ce fichier.
+  Il référence les DLL du jeu et de BepInEx (elles ne sont PAS dans le dépôt :
+  il faut le jeu installé) et copie le plugin compilé dans BepInEx\plugins.
+
+  Dossier du jeu, au choix :
+    - variable d'environnement TITANS_TAMER_DIR
+    - dotnet build -p:GameDir="D:\Jeux\Titans Tamer\"
+    - par défaut : le dossier parent du dépôt (dépôt cloné dans le dossier du jeu)
+  dotnet build -p:DeployToGame=false  => ne copie rien dans le jeu (pour les releases).
+-->
+<Project>
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <DebugType>embedded</DebugType>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+
+    <GameDir Condition="'$(GameDir)' == '' And '$(TITANS_TAMER_DIR)' != ''">$(TITANS_TAMER_DIR)\</GameDir>
+    <GameDir Condition="'$(GameDir)' == ''">$(MSBuildThisFileDirectory)..\..\..\</GameDir>
+    <DeployToGame Condition="'$(DeployToGame)' == ''">true</DeployToGame>
+    <ManagedDir>$(GameDir)Titans Tamer_Data\Managed\</ManagedDir>
+    <BepInExCore>$(GameDir)BepInEx\core\</BepInExCore>
+    <PluginsDir>$(GameDir)BepInEx\plugins\</PluginsDir>
+    <PatchersDir>$(GameDir)BepInEx\patchers\</PatchersDir>
+    <!-- Où le .dll est copié après le build (un projet peut changer ça après l'Import) -->
+    <ModOutputDir>$(PluginsDir)</ModOutputDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- BepInEx + Harmony -->
+    <Reference Include="BepInEx"><HintPath>$(BepInExCore)BepInEx.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(BepInExCore)0Harmony.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Mono.Cecil"><HintPath>$(BepInExCore)Mono.Cecil.dll</HintPath><Private>false</Private></Reference>
+
+    <!-- Code du jeu -->
+    <Reference Include="Assembly-CSharp"><HintPath>$(ManagedDir)Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
+
+    <!-- Unity -->
+    <Reference Include="UnityEngine"><HintPath>$(ManagedDir)UnityEngine.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(ManagedDir)UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.IMGUIModule"><HintPath>$(ManagedDir)UnityEngine.IMGUIModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.InputLegacyModule"><HintPath>$(ManagedDir)UnityEngine.InputLegacyModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.TextRenderingModule"><HintPath>$(ManagedDir)UnityEngine.TextRenderingModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.UIModule"><HintPath>$(ManagedDir)UnityEngine.UIModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.UI"><HintPath>$(ManagedDir)UnityEngine.UI.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.AudioModule"><HintPath>$(ManagedDir)UnityEngine.AudioModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.ImageConversionModule"><HintPath>$(ManagedDir)UnityEngine.ImageConversionModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.JSONSerializeModule"><HintPath>$(ManagedDir)UnityEngine.JSONSerializeModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.SpriteMaskModule"><HintPath>$(ManagedDir)UnityEngine.SpriteMaskModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Unity.TextMeshPro"><HintPath>$(ManagedDir)Unity.TextMeshPro.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <!-- Après le build : copie le mod dans BepInEx\plugins.
+       Si le mod est désactivé dans le gestionnaire (fichier dans disabled-plugins), on met à jour cette copie-là. -->
+  <Target Name="CheckGameDir" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(ManagedDir)Assembly-CSharp.dll')" Text="Jeu introuvable dans '$(GameDir)'. Indique le dossier de Titans Tamer avec TITANS_TAMER_DIR ou -p:GameDir=..." />
+  </Target>
+
+  <Target Name="CopyModToPlugins" AfterTargets="Build" Condition="'$(DeployToGame)' == 'true'">
+    <PropertyGroup>
+      <DisabledCopy>$(GameDir)BepInEx\disabled-plugins\$(TargetFileName)</DisabledCopy>
+      <FinalOutputDir Condition="Exists('$(DisabledCopy)') And '$(ModOutputDir)' == '$(PluginsDir)'">$(GameDir)BepInEx\disabled-plugins\</FinalOutputDir>
+      <FinalOutputDir Condition="'$(FinalOutputDir)' == ''">$(ModOutputDir)</FinalOutputDir>
+    </PropertyGroup>
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(FinalOutputDir)" />
+    <Message Importance="high" Text="Mod copié -> $(FinalOutputDir)$(TargetFileName)" />
+  </Target>
+</Project>

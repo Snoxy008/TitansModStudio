@@ -1,0 +1,30 @@
+# Construit les paquets et l'index de la bibliothèque, et les publie dans la release « library ».
+name: Bibliothèque
+on:
+  push:
+    branches: [main]
+    paths: ["library/**", "tools/tms.py", ".github/workflows/library.yml"]
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: write
+concurrency: { group: library, cancel-in-progress: false }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Paquets + index.json
+        run: python tools/tms.py build --out dist/library
+      - name: Publication (release « library »)
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view library >/dev/null 2>&1 || gh release create library --title "Bibliothèque de mods" --notes "Paquets vérifiés de la bibliothèque, utilisés par Titans Mod Studio. Ne pas modifier à la main." --latest=false
+          # retire les anciens paquets qui ne sont plus dans l'index
+          for a in $(gh release view library --json assets -q '.assets[].name'); do
+            [ -f "dist/library/$a" ] || gh release delete-asset library "$a" -y
+          done
+          gh release upload library dist/library/* --clobber

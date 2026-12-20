@@ -1,0 +1,12 @@
+{
+  "game": "Titans Tamer",
+  "studio": "2.0.0",
+  "id": "exemples.barrette-lunaire",
+  "name": "Barrette lunaire",
+  "version": "1.0.0",
+  "author": "Snoxy008",
+  "description": "Une barrette en croissant de lune avec une petite étoile, dans l'onglet Accessoires (20 $). Image dessinée avec Meshy.",
+  "tags": [
+    "accessoire"
+  ]
+}

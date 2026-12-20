@@ -1,0 +1,16 @@
+# Compilation
+bin/
+obj/
+dist/
+*.user
+.vs/
+
+# Dépendances de l'interface (récupérées par npm / scripts/release.ps1)
+src/Studio/node_modules/
+src/Studio/web/vendor/
+
+# Ne JAMAIS publier les fichiers du jeu
+*.dll
+Titans Tamer_Data/
+GameSource/
+export/

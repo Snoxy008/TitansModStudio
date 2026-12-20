@@ -1,0 +1,12 @@
+{
+  "game": "Titans Tamer",
+  "studio": "2.0.0",
+  "id": "exemples.accessoires-fete",
+  "name": "Accessoires de fête",
+  "version": "1.0.0",
+  "author": "Snoxy008",
+  "description": "Des lunettes de soleil (15 $ dans la boutique) et un chapeau de fête gratuit pour Jinx, dans l'onglet Chapeaux.",
+  "tags": [
+    "accessoire"
+  ]
+}

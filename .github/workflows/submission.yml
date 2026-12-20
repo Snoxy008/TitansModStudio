@@ -1,0 +1,66 @@
+# Soumissions de mods par issue :
+#  - à l'ouverture / modification : le robot télécharge le .zip, le vérifie et répond ;
+#  - quand un mainteneur ajoute le label « approuvé » : le mod est ajouté à library/mods et publié.
+name: Soumission de mod
+on:
+  issues:
+    types: [opened, edited, labeled]
+permissions:
+  contents: write
+  issues: write
+jobs:
+  check:
+    if: contains(github.event.issue.labels.*.name, 'soumission') && github.event.action != 'labeled'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Vérification
+        env: { BODY: "${{ github.event.issue.body }}" }
+        run: |
+          printf '%s' "$BODY" > body.md
+          python tools/tms.py import-issue body.md --report report.md || echo "FAILED=1" >> $GITHUB_ENV
+      - name: Réponse
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh issue comment ${{ github.event.issue.number }} --body-file report.md
+          if [ "$FAILED" = "1" ]; then gh issue edit ${{ github.event.issue.number }} --add-label "à corriger" --remove-label "vérifié" || true
+          else gh issue edit ${{ github.event.issue.number }} --add-label "vérifié" --remove-label "à corriger" || true; fi
+
+  approve:
+    if: github.event.action == 'labeled' && github.event.label.name == 'approuvé' && contains(github.event.issue.labels.*.name, 'soumission')
+    runs-on: ubuntu-latest
+    outputs: { published: "${{ steps.import.outputs.mod_id }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Import dans la bibliothèque
+        id: import
+        env: { BODY: "${{ github.event.issue.body }}" }
+        run: |
+          printf '%s' "$BODY" > body.md
+          python tools/tms.py import-issue body.md --apply --report report.md
+      - name: Commit
+        run: |
+          git config user.name "titans-mod-studio[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add library/mods
+          git commit -m "Bibliothèque : ${{ steps.import.outputs.mod_name }} ${{ steps.import.outputs.mod_version }} (#${{ github.event.issue.number }})"
+          git push
+      - name: Réponse
+        if: always()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          if [ "${{ job.status }}" = "success" ]; then
+            gh issue comment ${{ github.event.issue.number }} --body "🎉 **Publié !** Le mod apparaîtra dans la bibliothèque de Titans Mod Studio dans quelques minutes. Merci pour ta contribution !"
+            gh issue close ${{ github.event.issue.number }} --reason completed
+          else
+            gh issue comment ${{ github.event.issue.number }} --body-file report.md || gh issue comment ${{ github.event.issue.number }} --body "❌ L'import a échoué : regarde les logs du workflow."
+          fi
+
+  publish:
+    needs: approve
+    uses: ./.github/workflows/library.yml

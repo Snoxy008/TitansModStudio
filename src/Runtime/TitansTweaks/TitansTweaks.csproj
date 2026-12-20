@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\Mods.props" />
+  <PropertyGroup>
+    <AssemblyName>TitansTweaks</AssemblyName>
+    <RootNamespace>TitansTweaks</RootNamespace>
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 📖 Documentation
+    url: https://github.com/Snoxy008/TitansModStudio/tree/main/docs
+    about: Format des mods, coder un mod, publier.

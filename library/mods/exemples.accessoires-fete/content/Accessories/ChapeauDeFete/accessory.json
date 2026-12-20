@@ -1,0 +1,17 @@
+{
+  "name": "Chapeau de fête",
+  "character": "Jinx",
+  "tab": "Hats",
+  "cost": 0,
+  "image": "image.png",
+  "attachTo": "head",
+  "position": {
+    "x": 0.0,
+    "y": 7.4
+  },
+  "scale": 1.0,
+  "rotation": -8,
+  "sortLike": "Cat Ears",
+  "sortingOrderOffset": 1,
+  "lewdness": "Generic"
+}

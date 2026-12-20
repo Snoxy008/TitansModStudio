@@ -1,0 +1,13 @@
+{
+  "game": "Titans Tamer",
+  "studio": "2.0.0",
+  "id": "exemples.vitesse-du-jeu",
+  "name": "Vitesse du jeu",
+  "version": "1.0.0",
+  "author": "Snoxy008",
+  "description": "Accélère ou ralentit le jeu avec le pavé numérique (+, - et 0 pour revenir à la normale). Réglable dans le menu MODS. Exemple de mod en code.",
+  "tags": [
+    "code",
+    "gameplay"
+  ]
+}

@@ -1,0 +1,36 @@
+# Vérifie que le Studio et l'installeur compilent, et que les mods de la bibliothèque sont valides.
+name: Vérifications
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths-ignore: ["library/**", "docs/**", "*.md"]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "8.0.x" }
+      - name: Studio
+        run: dotnet build src/Studio/TitansModStudio.csproj -c Release
+      - name: Installeur
+        run: dotnet build src/Installer/Installer.csproj -c Release
+  library:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Mods de la bibliothèque
+        run: |
+          status=0
+          for d in library/mods/*/; do
+            python tools/tms.py validate "$d" --markdown >> report.md || status=1
+            echo "" >> report.md
+          done
+          cat report.md
+          exit $status

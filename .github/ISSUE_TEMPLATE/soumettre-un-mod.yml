@@ -1,0 +1,42 @@
+name: 📦 Soumettre un mod
+description: Propose ton mod pour la bibliothèque de Titans Mod Studio (vérifié avant publication).
+title: "[Mod] "
+labels: ["soumission"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci ! Le plus simple : dans **Titans Mod Studio › Créer › ton mod › Tester et publier › Soumettre à la bibliothèque**.
+        Le robot vérifie ton fichier en quelques minutes, puis un humain relit le contenu (et le code s'il y en a).
+  - type: input
+    id: mod-id
+    attributes:
+      label: Identifiant du mod
+      description: Celui de mod.json (ex. pseudo.mon-mod).
+      placeholder: pseudo.mon-mod
+    validations: { required: true }
+  - type: textarea
+    id: fichier
+    attributes:
+      label: Fichier du mod
+      description: Glisse ici le .zip exporté par Titans Mod Studio (Explorateur ouvert dessus après « Soumettre »).
+      placeholder: Glisse le fichier .zip ici
+    validations: { required: true }
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes pour les relecteurs
+      description: Ce qui a changé, comment tester, etc. (facultatif)
+  - type: checkboxes
+    id: regles
+    attributes:
+      label: Règles de la bibliothèque
+      options:
+        - label: Tous les personnages ont 18 ans ou plus.
+          required: true
+        - label: Pas de vraie personne, pas d'images explicites (règles de GitHub), pas de contenu haineux.
+          required: true
+        - label: J'ai créé ce contenu ou j'ai le droit de le partager (pas de fichiers complets du jeu ni d'œuvres d'autres personnes).
+          required: true
+        - label: Mon code (s'il y en a) ne fait rien de caché : pas de téléchargement, pas de programmes lancés, pas de fichiers supprimés.
+          required: true

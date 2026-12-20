@@ -1,0 +1,17 @@
+{
+  "name": "Lunettes de soleil",
+  "character": "Jinx",
+  "tab": "Hats",
+  "cost": 15,
+  "image": "image.png",
+  "attachTo": "head",
+  "position": {
+    "x": -0.25,
+    "y": 1.65
+  },
+  "scale": 0.72,
+  "rotation": 0,
+  "sortLike": "Purple Blindfold",
+  "sortingOrderOffset": 1,
+  "lewdness": "Generic"
+}

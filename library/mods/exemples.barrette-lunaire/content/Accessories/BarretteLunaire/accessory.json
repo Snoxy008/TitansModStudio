@@ -1,0 +1,19 @@
+{
+  "name": "Barrette lunaire",
+  "character": "*",
+  "tab": "Accessories",
+  "cost": 20,
+  "image": "image.png",
+  "attachTo": "head",
+  "position": {
+    "x": 3.601,
+    "y": 3.836
+  },
+  "scale": 0.424,
+  "rotation": -18,
+  "pixelsPerUnit": 0,
+  "sortLike": "Cat Ears",
+  "sortingOrderOffset": 1,
+  "lewdness": "Generic",
+  "flipX": false
+}

@@ -1,0 +1,13 @@
+{
+  "game": "Titans Tamer",
+  "studio": "2.0.0",
+  "id": "exemples.reglages-titans",
+  "name": "Réglages Titans",
+  "version": "1.0.0",
+  "author": "Snoxy008",
+  "description": "Multiplie l'argent gagné, la corruption, l'amour et la durée des journées. Menu avec F1 ou dans le menu MODS. Exemple de mod en code avec Harmony.",
+  "tags": [
+    "code",
+    "gameplay"
+  ]
+}

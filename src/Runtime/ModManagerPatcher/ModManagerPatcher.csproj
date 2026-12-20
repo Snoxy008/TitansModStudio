@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\Mods.props" />
+  <PropertyGroup>
+    <AssemblyName>ModManager.Patcher</AssemblyName>
+    <RootNamespace>ModManagerPatcher</RootNamespace>
+    <Version>1.0.0</Version>
+    <!-- Un patcher va dans BepInEx\patchers, pas dans plugins -->
+    <ModOutputDir>$(PatchersDir)</ModOutputDir>
+  </PropertyGroup>
+</Project>
