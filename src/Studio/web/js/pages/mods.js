@@ -12,7 +12,7 @@ export async function render(view) {
   restart.querySelector('svg').style.cssText = 'width:22px;height:22px;color:var(--yellow)';
 
   clear(view,
-    h('div.page-head', h('div', h('h1', 'Mes mods'), h('p.sub', 'Ce qui est installé dans le jeu. Active, désactive ou supprime en un clic.')),
+    h('div.page-head', h('div', h('h1', 'Mes mods'), h('p.sub', 'Ce qui est installé dans le jeu. Les changements s\'appliquent au prochain lancement.')),
       h('div.actions',
         busyBtn('Installer un fichier .zip', { icon: 'upload' }, async () => { const r = await call('mods.importZip'); if (r) report(r, 'Mod installé.'); load(); }),
         btn('Dossier', { icon: 'folder', onclick: () => call('game.openFolder') }))),
@@ -38,11 +38,12 @@ export async function render(view) {
     if (tab === 'packages') {
       if (!data.packages.length) { clear(list, h('div.empty', icon('box'), h('h3', 'Aucun paquet installé'), h('p', 'Installe des mods depuis la bibliothèque ou crée le tien.'), h('div.row', { style: { justifyContent: 'center' } }, btn('Bibliothèque', { cls: 'primary', icon: 'library', onclick: () => go('library') }), btn('Créer', { icon: 'brush', onclick: () => go('create') })))); return; }
       clear(list, data.packages.map(p => {
-        const parts = [p.characters && `${p.characters} perso`, p.skins && `${p.skins} skin`, p.accessories && `${p.accessories} accessoire`, p.hasCode && 'code'].filter(Boolean).join(' · ');
+        const pl = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
+        const parts = [p.characters && pl(p.characters, 'perso'), p.skins && pl(p.skins, 'skin'), p.accessories && pl(p.accessories, 'accessoire'), p.hasCode && 'du code'].filter(Boolean).join(', ');
         return h('div.list-item',
           h('div.li-thumb', p.preview ? h('img', { src: p.preview }) : icon(p.hasCode ? 'code' : p.characters ? 'user' : p.skins ? 'shirt' : 'gem')),
           h('div.li-main', h('div.row', h('b', p.name), h('span.badge', 'v' + p.version), p.source === 'bibliotheque' ? h('span.badge.accent', icon('shield'), 'bibliothèque') : p.source === 'projet' ? h('span.badge.blue', 'ton projet') : null, p.hasCode && !p.compiled ? h('span.badge.red', 'code non compilé') : null),
-            h('span', [p.author && 'par ' + p.author, parts].filter(Boolean).join(' — '))),
+            h('span', [p.author && 'par ' + p.author, parts].filter(Boolean).join('. '))),
           sw(p.enabled, async v => { try { await call('mods.toggle', { id: p.id, enabled: v }); p.enabled = v; markDirty(); toast(`${p.name} ${v ? 'activé' : 'désactivé'} (au prochain lancement).`, 'ok'); } catch (e) { toast(e.message, 'err'); } }),
           btn('', { cls: 'sm icon ghost', icon: 'folder', title: 'Ouvrir le dossier', onclick: () => call('mods.openFolder', { id: p.id }) }),
           btn('', { cls: 'sm icon ghost danger', icon: 'trash', title: 'Désinstaller', onclick: async () => {

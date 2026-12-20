@@ -19,6 +19,7 @@ export async function render(body, ctx, item) {
   let filter = '', onlyMod = false;
 
   const save = debounce(async () => {
+    updatePlacard();
     try { await call('projects.writeText', { id: ctx.id, path: `${item.path}/${item.file}`, text: JSON.stringify(data, null, 2) }); ctx.reload(); }
     catch (e) { toast(e.message, 'err'); }
   }, 500);
@@ -29,6 +30,11 @@ export async function render(body, ctx, item) {
   const texSel = h('select.input', { style: { display: isChar ? 'none' : '' } });
   const baseSel = h('select.input', ['Jinx', 'Raven', 'Starfire'].map(b => h('option', b)));
   const stageHost = h('div.stage');
+  const placard = h('div.placard', h('b'), h('span'));
+  const updatePlacard = () => {
+    placard.querySelector('b').textContent = (data.name || 'Sans nom').toUpperCase();
+    placard.querySelector('span').textContent = isChar ? (data.crime ? data.crime : `D'après ${data.base}, ${data.age || '?'} ans`) : `Skin sur ${base}`;
+  };
   const inspector = h('div');
   const counter = h('span.badge.accent');
 
@@ -53,12 +59,14 @@ export async function render(body, ctx, item) {
       stageHost.querySelector('svg').style.cssText = 'width:40px;height:40px;opacity:.5';
       return;
     }
+    updatePlacard();
     stage = new CharacterStage(stageHost, { base, resolve: n => spriteUrl(n.texture, n.sprite), onPick: (key, e) => { const [t, s] = key.split('/'); if (t !== texture && !isChar) { texture = t; texSel.value = t; } pick(s, e.ctrlKey || e.shiftKey); } });
     await stage.load();
     stageHost.append(h('div.tools',
       btn('', { cls: 'sm icon', icon: 'refresh', title: 'Recadrer', onclick: () => stage.reset() }),
       btn('', { cls: 'sm icon', icon: 'image', title: 'Utiliser comme image du mod', onclick: async () => { const c = stage.snapshot(); await call('projects.writeImage', { id: ctx.id, path: 'preview.png', data: c.toDataURL('image/png') }); toast('Image du mod mise à jour.', 'ok'); } })),
-      h('div.overlay', 'Clic : choisir un morceau · Ctrl+clic : plusieurs · Molette : zoom · Clic droit glissé : déplacer · Double-clic : recadrer'));
+      placard,
+      );
     const textures = [...new Set(stage.nodes.map(n => n.texture))];
     clear(texSel, textures.map(t => h('option', { value: t }, t)));
     if (!textures.includes(texture)) texture = textures[0] || texture;
@@ -132,7 +140,7 @@ export async function render(body, ctx, item) {
   let recolorState = null;
 
   function partPanel() {
-    if (!selected.length) return h('div.empty', { style: { padding: '30px 10px' } }, icon('layers'), h('h3', 'Choisis un morceau'), h('p.small', 'Clique dans la liste ou directement sur le perso. Ctrl+clic pour en prendre plusieurs (ex : cheveux + sourcils).'));
+    if (!selected.length) return h('div.empty', { style: { padding: '30px 10px' } }, icon('layers'), h('h3', 'Choisis un morceau'), h('p.small', 'Clique dans la liste ou directement sur le perso. Ctrl+clic pour en prendre plusieurs, par exemple les cheveux et les sourcils. Molette pour zoomer, double-clic pour recadrer.'));
     const first = sprites.find(s => s.name === selected[0]);
     const before = h('div.box', h('img', { src: exportUrl(base, texture, selected[0]) }));
     const after = h('div.box', h('img', { src: spriteUrl(texture, selected[0]) }));
@@ -143,9 +151,9 @@ export async function render(body, ctx, item) {
       h('div.section-title', 'Modifier'),
       h('div.grid.c2', { style: { gap: '8px' } },
         btn('Recolorer', { cls: 'primary', icon: 'palette', onclick: () => { recolorState = recolorState || defaultsFor(); drawInspector(); } }),
-        btn('Importer une image', { icon: 'upload', onclick: importImage, disabled: selected.length > 1 }),
-        btn('Ouvrir le fichier', { icon: 'folder', onclick: openFile, disabled: !anyMod || selected.length > 1 }),
-        btn('Remettre l\'original', { cls: 'danger', icon: 'undo', onclick: resetParts, disabled: !anyMod })));
+        btn('Importer', { icon: 'upload', title: 'Remplacer par une image', onclick: importImage, disabled: selected.length > 1 }),
+        btn('Ouvrir', { icon: 'folder', title: 'Montrer le fichier dans l\'Explorateur', onclick: openFile, disabled: !anyMod || selected.length > 1 }),
+        btn('Réinitialiser', { cls: 'danger', icon: 'undo', title: 'Revenir à l\'image du jeu', onclick: resetParts, disabled: !anyMod })));
     if (recolorState) col.append(recolorPanel(after));
     else col.append(h('p.small.muted', { style: { marginTop: '6px' } }, 'Astuce : pour redessiner un morceau avec une IA ou un logiciel de dessin, pars de l\'original (même cadrage) : le fond uni est retiré tout seul à l\'import.'));
     return col;

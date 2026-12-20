@@ -14,7 +14,6 @@ const routes = [
   { id: 'library', label: 'Bibliothèque', icon: 'library', page: Library },
   { id: 'mods', label: 'Mes mods', icon: 'box', page: Mods },
   { id: 'create', label: 'Créer', icon: 'brush', page: Create },
-  { sep: true },
   { id: 'settings', label: 'Paramètres', icon: 'settings', page: SettingsPage },
 ];
 
@@ -41,7 +40,8 @@ async function render() {
 function renderNav() {
   const nav = document.getElementById('nav');
   clear(nav, routes.map(r => r.sep ? h('div.nav-sep') :
-    h('a', { 'data-id': r.id, onclick: () => go(r.id) }, icon(r.icon), r.label, r.id === 'mods' ? h('span.badge#mods-count', { style: { display: 'none' } }) : null)));
+    h('a', { 'data-id': r.id, tabindex: 0, onclick: () => go(r.id), onkeydown: e => e.key === 'Enter' && go(r.id) }, r.id === 'settings' ? icon(r.icon) : null, r.id === 'settings' ? null : r.label, r.id === 'mods' ? h('span.badge#mods-count', { style: { display: 'none' } }) : null)));
+  nav.querySelector('[data-id=settings]').title = 'Paramètres';
 }
 
 export async function refreshStatus() {
@@ -50,11 +50,10 @@ export async function refreshStatus() {
   const foot = document.getElementById('foot');
   const ok = s.found && s.bepinex && s.runtime && s.runtime.content;
   clear(foot,
-    h('div.row', h('span.dot.' + (ok ? 'ok' : s.found ? 'warn' : 'err')), h('b', { style: { color: 'var(--text-2)' } }, ok ? 'Jeu prêt' : s.found ? 'Installation incomplète' : 'Jeu introuvable')),
-    h('div', { style: { marginTop: '4px' } }, s.found ? (s.running ? 'Le jeu est lancé' : 'Titans Tamer') : 'Choisis son dossier dans Paramètres'),
-    s.found ? btn('Lancer le jeu', { cls: 'sm primary', icon: 'play', onclick: async () => { try { await call('game.launch'); toast('Le jeu démarre…', 'ok'); } catch (e) { toast(e.message, 'err'); } } }) : null,
+    h('span.dot.' + (ok ? 'ok' : s.found ? 'warn' : 'err')),
+    h('span', !s.found ? 'Jeu introuvable' : s.running ? 'Le jeu est lancé' : ok ? 'Jeu prêt' : 'Installation à réparer'),
+    s.found && !s.running ? btn('Lancer le jeu', { cls: 'sm primary', icon: 'play', onclick: async () => { try { await call('game.launch'); toast('Le jeu démarre.', 'ok'); } catch (e) { toast(e.message, 'err'); } } }) : null,
   );
-  const b = foot.querySelector('button'); if (b) b.style.cssText = 'margin-top:10px;width:100%';
   return s;
 }
 
@@ -65,15 +64,14 @@ async function checkUpdate() {
     state.update = u;
     if (!u.available) return;
     const banner = document.getElementById('banner');
-    clear(banner, icon('sparkles'), h('div', h('b', `Titans Mod Studio ${u.latest} est disponible`), h('span.muted', ` (tu as la ${u.current})`)),
+    clear(banner, icon('download'), h('div', `La version ${u.latest} est sortie (tu as la ${u.current}).`),
       h('div.spacer'),
-      btn('Nouveautés', { cls: 'sm ghost', onclick: () => call('shell.open', { url: u.url }) }),
+      btn('Voir les changements', { cls: 'sm ghost', onclick: () => call('shell.open', { url: u.url }) }),
       btn('Mettre à jour maintenant', { cls: 'sm primary', icon: 'download', onclick: async e => {
         e.currentTarget.disabled = true;
         e.currentTarget.textContent = 'Téléchargement…';
         try { await call('update.install'); } catch (err) { toast(err.message, 'err'); e.currentTarget.disabled = false; e.currentTarget.textContent = 'Réessayer'; }
       } }));
-    banner.querySelector('svg').style.cssText = 'width:20px;height:20px;color:#fff';
     banner.classList.add('show');
   } catch { /* hors ligne ou dépôt pas encore publié : silencieux */ }
 }
@@ -82,14 +80,14 @@ async function boot() {
   renderNav();
   try { state.info = await call('app.info'); }
   catch (e) { clear(document.getElementById('view'), h('div.empty', h('h3', 'Moteur indisponible'), h('p', e.message))); window.__ready = true; return; }
-  document.getElementById('ver').textContent = 'version ' + state.info.version;
+  document.getElementById('ver').textContent = state.info.version;
   if (state.info.settings.ReduceMotion) document.body.classList.add('reduce-motion');
   await refreshStatus();
   on('progress', d => window.dispatchEvent(new CustomEvent('tms-progress', { detail: d })));
   window.addEventListener('hashchange', render);
   await render();
   window.__ready = true;
-  if (new URLSearchParams(location.search).has('updated')) toast(`Titans Mod Studio est à jour (version ${state.info.version}) !`, 'ok', 6000);
+  if (new URLSearchParams(location.search).has('updated')) toast(`Mise à jour installée : version ${state.info.version}.`, 'ok', 6000);
   checkUpdate();
   setInterval(refreshStatus, 15000);
 }

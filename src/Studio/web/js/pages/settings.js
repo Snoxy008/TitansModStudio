@@ -19,7 +19,7 @@ export async function render(view) {
       h('div.col',
         row('folder', 'Dossier du jeu', s.found ? s.path : 'Introuvable', h('div.row', s.found ? btn('Ouvrir', { cls: 'sm ghost', onclick: () => call('game.openFolder') }) : null,
           btn('Changer', { cls: 'sm', onclick: async () => { try { if (await call('game.pick')) { toast('Dossier du jeu enregistré.', 'ok'); render(view); } } catch (e) { toast(e.message, 'err'); } } }))),
-        row('plug', 'Installation dans le jeu', s.found ? `BepInEx ${s.bepinex || 'absent'} · runtime ${s.runtime?.content ? 'installé' : 'absent'}${s.tmsVersion ? ' · version ' + s.tmsVersion : ''}` : '—',
+        row('plug', 'Installation dans le jeu', s.found ? `BepInEx ${s.bepinex || 'absent'}, plugins du Studio ${s.runtime?.content ? 'installés' : 'absents'}${s.tmsVersion ? ' (version ' + s.tmsVersion + ')' : ''}` : '—',
           busyBtn('Réparer', { cls: 'sm', busyLabel: 'Réparation…', disabled: !s.found }, async () => { await call('game.repair'); toast('Installation réparée.', 'ok'); render(view); })),
         row('layers', 'Modèles des persos', s.exportReady ? 'Exportés (sprites et positions des 3 persos)' : 'À préparer pour les éditeurs',
           busyBtn(s.exportReady ? 'Refaire' : 'Préparer', { cls: 'sm', busyLabel: 'Export…', disabled: !s.found }, async () => { await exportModels(); render(view); })),

@@ -18,7 +18,7 @@ export async function render(body, ctx) {
         summary, checks),
       h('div.col', { style: { gap: '16px' } },
         h('div.card', h('h3', 'Tester'), h('p.small.muted', 'Installe le mod dans le jeu comme un vrai paquet (le code est compilé), puis lance le jeu.'),
-          h('div.row', busyBtn('Installer et lancer', { cls: 'primary', icon: 'play', busyLabel: 'Installation…' }, async () => { const r = await call('projects.test', { id: ctx.id, launch: true }); report(r, 'Mod installé : le jeu démarre !'); }),
+          h('div.row.wrap', busyBtn('Installer et lancer', { cls: 'primary', icon: 'play', busyLabel: 'Installation…' }, async () => { const r = await call('projects.test', { id: ctx.id, launch: true }); report(r, 'Mod installé : le jeu démarre !'); }),
             busyBtn('Installer seulement', { icon: 'download' }, async () => { const r = await call('projects.test', { id: ctx.id, launch: false }); report(r, 'Mod installé dans le jeu.'); }))),
         h('div.card', h('h3', 'Partager'), actions)))));
 
@@ -46,8 +46,8 @@ export async function render(body, ctx) {
       const errors = r.issues.filter(i => i.level === 'error').length, warns = r.issues.filter(i => i.level === 'warning').length;
       clear(summary, h('div.card', { style: { marginBottom: '14px', borderColor: r.ok ? 'rgba(74,222,128,.3)' : 'rgba(248,113,113,.35)' } },
         h('div.row', h('span.badge.' + (r.ok ? 'green' : 'red'), r.ok ? '✓ Prêt à publier' : `${errors} erreur(s) à corriger`), warns ? h('span.badge.yellow', `${warns} remarque(s)`) : null, h('div.spacer'),
-          h('span.small.muted', `${r.files} fichier(s) · ${(r.bytes / 1024 / 1024).toFixed(2)} Mo`)),
-        h('div.small.muted', { style: { marginTop: '8px' } }, [r.characters.length && `Persos : ${r.characters.join(', ')}`, r.skins.length && `Skins : ${r.skins.join(', ')}`, r.accessories.length && `Accessoires : ${r.accessories.join(', ')}`, r.hasCode && 'Contient du code'].filter(Boolean).join(' · '))));
+          h('span.small.muted', `${r.files} fichiers, ${(r.bytes / 1024 / 1024).toFixed(2)} Mo`)),
+        h('div.small.muted', { style: { marginTop: '8px' } }, [r.characters.length && `Persos : ${r.characters.join(', ')}`, r.skins.length && `Skins : ${r.skins.join(', ')}`, r.accessories.length && `Accessoires : ${r.accessories.join(', ')}`, r.hasCode && 'Contient du code'].filter(Boolean).join('. '))));
       const items = r.issues.length ? r.issues : [{ level: 'ok', file: '', message: 'Tout est bon : aucun problème trouvé.' }];
       clear(checks, items.map(i => h('div.check.' + i.level, h('div.ic', { error: '!', warning: '?', info: 'i', ok: '✓' }[i.level]), h('div', h('div', i.message), i.file ? h('div.mono.muted', i.file) : null))));
     } catch (e) { clear(checks, h('div.check.error', h('div.ic', '!'), h('div', e.message))); lastOk = false; }

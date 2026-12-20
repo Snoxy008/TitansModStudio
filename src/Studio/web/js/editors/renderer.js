@@ -120,6 +120,7 @@ export class CharacterStage {
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     ctx.imageSmoothingQuality = 'high';
     const w2s = new DOMMatrix().scale(dpr, dpr).multiply(this.worldMatrix());
+    this.drawBoard(ctx, w2s, dpr);
     const hl = [];
     for (const n of this.nodes) {
       const key = n.texture + '/' + n.sprite, s = this.sprites.get(key);
@@ -159,6 +160,31 @@ export class CharacterStage {
       ctx.beginPath(); ctx.arc(p.x, p.y, 4 * dpr, 0, Math.PI * 2); ctx.fill();
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
+  /** Le mur de la photo d'identité : toise graduée derrière le perso (sert aussi d'échelle). */
+  drawBoard(ctx, w2s, dpr) {
+    if (!this.floor) this.floor = Math.min(...this.nodes.map(n => n.y)) - 0.6;
+    const unit = 20;                       // 1 unité du jeu ≈ 20 cm sur la toise
+    const k = Math.abs(w2s.d);             // pixels écran par unité
+    const W = this.canvas.width, H = this.canvas.height;
+    const step = [2.5, 5, 10, 20, 50].find(cm => cm / unit * k >= 9 * dpr) || 50;
+    const yTop = w2s.inverse().transformPoint(new DOMPoint(0, 0)).y, yBot = w2s.inverse().transformPoint(new DOMPoint(0, H)).y;
+    const cmTop = (yTop - this.floor) * unit, cmBot = (yBot - this.floor) * unit;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.font = `${13 * dpr}px "Bahnschrift SemiBold Condensed", "Bahnschrift", sans-serif`;
+    ctx.textBaseline = 'middle';
+    for (let cm = Math.ceil(Math.min(cmTop, cmBot) / step) * step; cm <= Math.max(cmTop, cmBot); cm += step) {
+      if (cm < 0) continue;
+      const y = Math.round(w2s.transformPoint(new DOMPoint(0, this.floor + cm / unit)).y) + .5;
+      const major = cm % (step * 4) === 0;
+      ctx.strokeStyle = major ? 'rgba(223, 231, 220, .30)' : 'rgba(223, 231, 220, .10)';
+      ctx.lineWidth = (major ? 2 : 1) * dpr;
+      ctx.beginPath(); ctx.moveTo(major ? 0 : 34 * dpr, y); ctx.lineTo(W, y); ctx.stroke();
+      if (major) { ctx.fillStyle = 'rgba(223, 231, 220, .55)'; ctx.fillText(String(cm), 8 * dpr, y - 9 * dpr); }
+    }
+    ctx.restore();
   }
 
   /** Morceau sous la souris (le plus en avant dont le pixel n'est pas transparent). */

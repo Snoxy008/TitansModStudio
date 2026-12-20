@@ -9,18 +9,18 @@ import * as AccEditor from '../editors/accessory.js';
 import * as CodeEditor from '../editors/code.js';
 import * as Publish from '../editors/publish.js';
 
-const TEMPLATES = [
-  ['character', 'user', 'Personnage', 'Un nouveau perso basé sur Jinx, Raven ou Starfire'],
-  ['skin', 'shirt', 'Skin', 'Change les vêtements ou les couleurs d\'un perso'],
-  ['accessory', 'gem', 'Accessoire', 'Chapeau, bijou, lunettes… à équiper en jeu'],
-  ['code', 'code', 'Code C#', 'Un plugin qui modifie le jeu (Harmony, menus…)'],
-  ['empty', 'box', 'Vide', 'Pars de zéro et ajoute ce que tu veux'],
+export const TEMPLATES = [
+  ['character', 'user', 'Un personnage', 'Basé sur Jinx, Raven ou Starfire, avec sa fiche et sa sauvegarde'],
+  ['skin', 'shirt', 'Un skin', 'Change les vêtements ou les couleurs d\'un perso du jeu'],
+  ['accessory', 'gem', 'Un accessoire', 'Chapeau, bijou, lunettes, à équiper en jeu'],
+  ['code', 'code', 'Du code', 'Un plugin C# qui change les règles du jeu'],
+  ['empty', 'box', 'Rien', 'Un mod vide, tu ajoutes ce que tu veux'],
 ];
 
-export function newProjectDialog() {
-  let template = 'character';
+export function newProjectDialog(preset = 'character') {
+  let template = preset;
   return modal(close => {
-    const name = h('input.input', { placeholder: 'Ex : Séléné, Tenue de plage, Mode facile…' });
+    const name = h('input.input', { placeholder: 'Séléné, Tenue de plage, Mode facile…' });
     const author = h('input.input', { value: state.info.settings.Author || '', placeholder: 'Ton pseudo' });
     const grid = h('div.template-grid');
     const draw = () => clear(grid, TEMPLATES.map(([k, ic, t, d]) => h('div.template' + (k === template ? '.active' : ''), { onclick: () => { template = k; draw(); } }, icon(ic), h('b', t), h('span', d))));
@@ -34,9 +34,9 @@ export function newProjectDialog() {
       } catch (e) { toast(e.message, 'err'); }
     };
     name.addEventListener('keydown', e => { if (e.key === 'Enter') create(); });
-    return [h('h2', 'Nouveau mod'), h('p.sub', { style: { marginBottom: '14px' } }, 'Choisis un point de départ : tu pourras tout ajouter ensuite (persos, skins, accessoires et code dans le même mod).'),
+    return [h('h2', 'Nouveau mod'), h('p.sub', { style: { marginBottom: '14px' } }, 'Donne-lui un nom et choisis par quoi commencer.'),
       h('div.kv', h('label.field', 'Nom du mod', name), h('label.field', 'Auteur', author)), grid,
-      h('div.foot', btn('Annuler', { cls: 'ghost', onclick: () => close() }), btn('Créer le mod', { cls: 'primary', icon: 'sparkles', onclick: create }))];
+      h('div.foot', btn('Annuler', { cls: 'ghost', onclick: () => close() }), btn('Créer le mod', { cls: 'primary', onclick: create }))];
   }, { wide: true });
 }
 
@@ -44,7 +44,7 @@ export async function render(view, [id, ...sel]) {
   if (id) return workspace(view, id, sel.join('/'));
   const grid = h('div.grid.auto');
   clear(view,
-    h('div.page-head', h('div', h('h1', 'Créer'), h('p.sub', 'Tes projets de mods. Teste-les dans le jeu, exporte-les ou publie-les dans la bibliothèque.')),
+    h('div.page-head', h('div', h('h1', 'Mes projets'), h('p.sub', 'Les mods que tu fabriques. Ouvre-en un pour le modifier, le tester dans le jeu ou le publier.')),
       h('div.actions', btn('Ouvrir le dossier', { icon: 'folder', onclick: () => call('projects.openRoot') }), btn('Nouveau mod', { cls: 'primary', icon: 'create', onclick: () => newProjectDialog() }))),
     grid);
   const list = await call('projects.list');
@@ -52,7 +52,7 @@ export async function render(view, [id, ...sel]) {
   clear(grid, h('div.card.hover', { style: { display: 'grid', placeItems: 'center', minHeight: '230px', borderStyle: 'dashed' }, onclick: () => newProjectDialog() }, h('div.col', { style: { alignItems: 'center', color: 'var(--text-2)' } }, icon('create'), h('b', 'Nouveau mod'))),
     list.map(p => h('div.card.hover.mod-card', { onclick: () => go('create/' + p.id) },
       h('div.thumb', p.preview ? h('img', { src: p.preview }) : icon('brush', 'ph')),
-      h('div.body', h('div.row', h('div.title', p.name), h('div.spacer'), h('span.badge', 'v' + p.version)), h('div.small.muted', `${p.id} · ${timeAgo(p.modified)}`), h('div.desc', p.description || 'Pas encore de description.')))));
+      h('div.body', h('div.row', h('div.title', p.name), h('div.spacer'), h('span.badge', 'v' + p.version)), h('div.small.muted', `Modifié ${timeAgo(p.modified)}`), h('div.desc', p.description || 'Pas encore de description.')))));
   grid.firstChild.querySelector('svg').style.cssText = 'width:30px;height:30px';
 }
 

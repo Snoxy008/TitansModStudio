@@ -17,7 +17,7 @@ export async function render(view, [openId]) {
 
   clear(view,
     h('div.page-head',
-      h('div', h('h1', 'Bibliothèque'), h('p.sub', 'Mods de la communauté, vérifiés avant publication. Installation et mises à jour en un clic.')),
+      h('div', h('h1', 'Bibliothèque'), h('p.sub', 'Les mods publiés par la communauté. Chacun est relu avant d\'arriver ici.')),
       h('div.actions', btn('Actualiser', { icon: 'refresh', onclick: () => load(true) }), btn('Publier un mod', { cls: 'primary', icon: 'send', onclick: () => go('create') }))),
     h('div.row.wrap', { style: { marginBottom: '20px', gap: '14px' } }, h('div.search', { style: { flex: '1', minWidth: '260px' } }, icon('search'), search), sortSel),
     chips, h('div', { style: { height: '18px' } }), grid);
@@ -60,7 +60,7 @@ function thumb(m) {
 
 function modCard(m, open) {
   return h('div.card.hover.mod-card', { onclick: open },
-    h('div.thumb', thumb(m), h('div.corner', h('span.badge.accent', icon('shield'), 'vérifié'), m.hasCode ? h('span.badge.blue', 'code') : null)),
+    h('div.thumb', thumb(m), h('div.corner', h('span.stamp', 'Vérifié'))),
     h('div.body',
       h('div.row', h('div.title', m.name), h('div.spacer'), h('span.badge', 'v' + m.version)),
       h('div.small.muted', 'par ' + m.author),
@@ -91,8 +91,8 @@ function details(m, redraw) {
     h('div', { style: { display: 'grid', gridTemplateColumns: '300px 1fr', gap: '22px' } },
       h('div.mod-card', { style: { borderRadius: '14px', overflow: 'hidden', border: '1px solid var(--line)' } }, h('div.thumb', { style: { height: '300px' } }, thumb(m))),
       h('div.col', { style: { gap: '8px' } },
-        h('div.row', h('h2', { style: { margin: 0 } }, m.name), h('span.badge', 'v' + m.version), h('span.badge.accent', icon('shield'), 'vérifié')),
-        h('div.muted', `par ${m.author}` + (m.updated ? ` · mis à jour ${timeAgo(m.updated)}` : '')),
+        h('div.row', h('h2', { style: { margin: 0 } }, m.name), h('span.badge', 'v' + m.version), h('div.spacer'), h('span.stamp', 'Vérifié')),
+        h('div.muted', `par ${m.author}` + (m.updated ? `, mis à jour ${timeAgo(m.updated)}` : '')),
         h('p', { style: { whiteSpace: 'pre-wrap', margin: '6px 0' } }, m.description || 'Pas de description.'),
         h('div.chips', (m.tags || []).map(t => h('span.badge', t))),
         h('div.kv', { style: { marginTop: '8px' } },

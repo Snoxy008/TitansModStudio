@@ -19,10 +19,10 @@ function loadMonaco() {
         m.editor.defineTheme('tms', {
           base: 'vs-dark', inherit: true,
           rules: [
-            { token: 'keyword', foreground: 'e58bdc' }, { token: 'string', foreground: 'a5e3a0' }, { token: 'number', foreground: 'f6c177' },
-            { token: 'comment', foreground: '7d7590', fontStyle: 'italic' }, { token: 'type', foreground: '8fc7ff' }, { token: 'annotation', foreground: 'f6c177' },
+            { token: 'keyword', foreground: 'ff8a4c' }, { token: 'string', foreground: 'b9dba6' }, { token: 'number', foreground: 'f2c45a' },
+            { token: 'comment', foreground: '8b939c', fontStyle: 'italic' }, { token: 'type', foreground: '9cc9e8' }, { token: 'annotation', foreground: 'f2c45a' },
           ],
-          colors: { 'editor.background': '#130f1a', 'editor.lineHighlightBackground': '#1d1726', 'editorLineNumber.foreground': '#4d4560', 'editorLineNumber.activeForeground': '#b4adc4', 'editor.selectionBackground': '#5b2d6a88', 'editorCursor.foreground': '#e05ad6', 'editorWidget.background': '#1b1724', 'editorSuggestWidget.selectedBackground': '#3a2546' },
+          colors: { 'editor.background': '#2f333a', 'editor.lineHighlightBackground': '#363b43', 'editorLineNumber.foreground': '#69707a', 'editorLineNumber.activeForeground': '#dfe7dc', 'editor.selectionBackground': '#ee6a2455', 'editorCursor.foreground': '#ee6a24', 'editorWidget.background': '#3b3f47', 'editorSuggestWidget.selectedBackground': '#4a505a', 'editorGutter.background': '#2f333a' },
         });
         resolve(m);
       }, reject);
@@ -57,7 +57,7 @@ async function ensureCompletion(m) {
           if (decl) t = byName.get(decl[1]);
         }
         if (!t) return { suggestions: [] };
-        return { suggestions: t.m.map(x => ({ label: x.n, kind: kindOf(x.k), detail: (x.s ? 'static ' : '') + (x.a ? '' : 'privé · ') + x.d, insertText: x.n + (x.k === 'm' ? '(' : ''), range, sortText: (x.a ? '0' : '1') + x.n })) };
+        return { suggestions: t.m.map(x => ({ label: x.n, kind: kindOf(x.k), detail: (x.s ? 'static ' : '') + (x.a ? '' : '(privé) ') + x.d, insertText: x.n + (x.k === 'm' ? '(' : ''), range, sortText: (x.a ? '0' : '1') + x.n })) };
       }
       if (word.word.length < 2) return { suggestions: [] };
       const w = word.word.toLowerCase();
@@ -156,7 +156,7 @@ export async function render(body, ctx, path) {
   ensureCompletion(m);
 
   editor = m.editor.create(edHost, {
-    theme: 'tms', language: 'csharp', automaticLayout: true, fontFamily: 'Cascadia Code, Consolas, monospace', fontSize: 14, fontLigatures: true,
+    theme: 'tms', language: 'csharp', automaticLayout: true, fontFamily: 'Cascadia Code, Consolas, monospace', fontSize: 14, fontLigatures: true, lineHeight: 21,
     minimap: { enabled: true, scale: 1 }, smoothScrolling: true, cursorSmoothCaretAnimation: 'on', roundedSelection: true, padding: { top: 14 },
     scrollBeyondLastLine: false, renderLineHighlight: 'all', tabSize: 4, bracketPairColorization: { enabled: true }, guides: { bracketPairs: true },
   });

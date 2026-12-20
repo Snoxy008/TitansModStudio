@@ -54,7 +54,7 @@ export async function render(body, ctx, item) {
     nodes = attachPoints(stage.meta, base);
     tabsList = await loadTabs(base);
     stageHost.append(h('div.tools', btn('', { cls: 'sm icon', icon: 'refresh', title: 'Recentrer sur l\'accessoire', onclick: () => focusAcc() })),
-      h('div.overlay', 'Glisse l\'accessoire avec le clic gauche · Molette : zoom · Clic droit glissé : déplacer la vue'));
+      );
     drawForm();
     await updateOverlay();
     focusAcc();
@@ -136,6 +136,7 @@ export async function render(body, ctx, item) {
             h('span.small.muted', 'PNG transparent conseillé. Un fond uni est retiré tout seul.'))),
         h('div.section-title', 'Placement'),
         field('Accroché à', attach, 'La partie du corps qu\'il suit quand le perso bouge.'),
+        h('p.small.muted', { style: { margin: 0 } }, 'Le plus simple : glisse l\'accessoire directement sur le perso, à droite. Molette pour zoomer, clic droit pour déplacer la vue.'),
         h('div.kv', field('Position X', px), field('Position Y', py)),
         h('div.slider-row', h('span', 'Taille'), scale, scaleOut),
         h('div.slider-row', h('span', 'Rotation'), rot, rotOut),

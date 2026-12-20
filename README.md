@@ -25,7 +25,7 @@ Persos, skins, accessoires et code C# dans une seule application, avec une bibli
 | 🔄 **Toujours à jour** | L'installeur prend la dernière version, le Studio vérifie les mises à jour à chaque lancement, et le jeu affiche un bandeau quand une nouvelle version existe. |
 | 🎮 **Dans le jeu** | Bouton **MODS** dans le menu principal (ou F10) pour activer, désactiver et régler chaque mod. |
 
-![Éditeur de code](docs/images/code.png)
+![Bibliothèque](docs/images/bibliotheque.png)
 
 ## Installation
 

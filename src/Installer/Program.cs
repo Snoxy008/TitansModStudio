@@ -25,6 +25,15 @@ namespace TMS.Setup
             bool Has(string name) => args.Contains(name);
 
             if (Has("--uninstall")) { RunUninstall(); return 0; }
+            if (Arg("--capture") != null)
+            {
+                // test : dessine la fenêtre dans un PNG sans l'afficher
+                var f = new SetupForm(SetupForm.Mode.Install, null, null, Arg("--game"), true, 0) { StartPosition = FormStartPosition.Manual, Location = new Point(-20000, -20000), ShowInTaskbar = false };
+                f.Show(); Application.DoEvents();
+                using (var bmp = new Bitmap(f.Width, f.Height)) { f.DrawToBitmap(bmp, new Rectangle(0, 0, f.Width, f.Height)); bmp.Save(Arg("--capture")); }
+                f.Close();
+                return 0;
+            }
             if (Arg("--update") != null) { Application.Run(new SetupForm(SetupForm.Mode.Update, Arg("--update"), Arg("--dir"), Arg("--game"), Has("--relaunch"), int.TryParse(Arg("--pid"), out var pid) ? pid : 0)); return 0; }
 
             var form = new SetupForm(SetupForm.Mode.Install, Arg("--zip"), Arg("--install-dir"), Arg("--game"), true, 0)
@@ -49,7 +58,8 @@ namespace TMS.Setup
     {
         public enum Mode { Install, Update }
 
-        private static readonly Color Bg = Color.FromArgb(18, 15, 24), Panel = Color.FromArgb(30, 26, 38), Line = Color.FromArgb(58, 52, 72), Txt = Color.FromArgb(236, 232, 244), Dim = Color.FromArgb(160, 152, 178), Accent = Color.FromArgb(224, 90, 214), Accent2 = Color.FromArgb(139, 92, 246);
+        // Couleurs de Titans Mod Studio : vert administratif, encre, orange combinaison
+        private static readonly Color Bg = Color.FromArgb(207, 220, 203), Panel = Color.FromArgb(244, 247, 241), Line = Color.FromArgb(31, 29, 36), Txt = Color.FromArgb(31, 29, 36), Dim = Color.FromArgb(74, 75, 82), Accent = Color.FromArgb(238, 106, 36), Concrete = Color.FromArgb(59, 63, 71);
 
         private readonly Mode mode;
         private readonly string zipArg, dirArg, gameArg;
@@ -83,7 +93,7 @@ namespace TMS.Setup
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
-            try { int on = 1; DwmSetWindowAttribute(Handle, 20, ref on, 4); int c = ColorTranslator.ToWin32(Bg); DwmSetWindowAttribute(Handle, 35, ref c, 4); } catch { }
+            try { int on = 1; DwmSetWindowAttribute(Handle, 20, ref on, 4); int c = ColorTranslator.ToWin32(Concrete); DwmSetWindowAttribute(Handle, 35, ref c, 4); } catch { }
         }
         [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int s);
 
@@ -92,13 +102,18 @@ namespace TMS.Setup
             base.OnPaint(e);
             var g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            using (var br = new LinearGradientBrush(new Rectangle(0, 0, ClientSize.Width, 110), Color.FromArgb(70, Accent2), Color.FromArgb(0, Bg), 0f)) g.FillRectangle(br, 0, 0, ClientSize.Width, 110);
-            // logo
-            var r = new Rectangle(28, 26, 56, 56);
-            using (var path = Round(r, 16)) using (var br = new LinearGradientBrush(r, Accent2, Accent, 45f)) g.FillPath(br, path);
-            using (var w = new SolidBrush(Color.White)) { g.FillRectangle(w, 42, 40, 28, 7); g.FillRectangle(w, 52, 40, 8, 30); }
-            TextRenderer.DrawText(g, "Titans Mod Studio", new Font("Segoe UI Semibold", 18f), new Point(98, 28), Txt);
-            TextRenderer.DrawText(g, mode == Mode.Install ? "Créer, installer et partager des mods pour Titans Tamer" : "Installation de la nouvelle version…", Font, new Point(100, 62), Dim);
+            // bandeau béton avec la toise, comme dans le Studio
+            using (var c = new SolidBrush(Concrete)) g.FillRectangle(c, 0, 0, ClientSize.Width, 100);
+            using (var p = new Pen(Color.FromArgb(78, 83, 92), 1)) for (int y = 12, i = 0; y < 100; y += 14, i++) g.DrawLine(p, i % 4 == 0 ? 0 : 30, y, ClientSize.Width, y);
+            using (var p = new Pen(Line, 3)) g.DrawLine(p, 0, 100, ClientSize.Width, 100);
+            // logo : plaque d'identification
+            var r = new Rectangle(26, 22, 54, 58);
+            using (var sh = Round(new Rectangle(r.X + 4, r.Y + 4, r.Width, r.Height), 10)) using (var b = new SolidBrush(Line)) g.FillPath(b, sh);
+            using (var path = Round(r, 10)) { using (var b = new SolidBrush(Accent)) g.FillPath(b, path); using (var p = new Pen(Line, 3)) g.DrawPath(p, path); }
+            using (var b = new SolidBrush(Line)) g.FillEllipse(b, r.X + 21, r.Y + 6, 12, 12);
+            TextRenderer.DrawText(g, "TMS", new Font("Bahnschrift SemiBold Condensed", 15f), new Rectangle(r.X, r.Y + 22, r.Width, 28), Line, TextFormatFlags.HorizontalCenter);
+            TextRenderer.DrawText(g, "Titans Mod Studio", new Font("Bahnschrift SemiBold Condensed", 24f), new Point(96, 20), Color.FromArgb(238, 243, 236));
+            TextRenderer.DrawText(g, mode == Mode.Install ? "Installation" : "Mise à jour en cours", new Font("Segoe UI", 10f), new Point(99, 60), Color.FromArgb(196, 206, 193));
         }
 
         private static GraphicsPath Round(Rectangle r, int rad)
@@ -110,22 +125,24 @@ namespace TMS.Setup
 
         private void Style(Button b, bool accent)
         {
-            b.FlatStyle = FlatStyle.Flat; b.FlatAppearance.BorderColor = accent ? Accent : Line; b.FlatAppearance.BorderSize = accent ? 0 : 1;
-            b.BackColor = accent ? Accent : Panel; b.ForeColor = Color.White; b.Cursor = Cursors.Hand;
+            b.FlatStyle = FlatStyle.Flat; b.FlatAppearance.BorderColor = Line; b.FlatAppearance.BorderSize = 2;
+            b.FlatAppearance.MouseOverBackColor = accent ? Color.FromArgb(244, 124, 60) : Color.White;
+            b.FlatAppearance.MouseDownBackColor = accent ? Color.FromArgb(211, 86, 26) : Color.FromArgb(227, 235, 224);
+            b.BackColor = accent ? Accent : Panel; b.ForeColor = Txt; b.Cursor = Cursors.Hand;
             b.Font = new Font("Segoe UI Semibold", 10f);
         }
 
         private void Build()
         {
-            body.SetBounds(28, 116, ClientSize.Width - 56, ClientSize.Height - 140);
+            body.SetBounds(28, 124, ClientSize.Width - 56, ClientSize.Height - 140);
             body.BackColor = Bg;
             Controls.Add(body);
             int y = 0;
             if (mode == Mode.Install)
             {
-                var lbl = new Label { Text = "Dossier du jeu (là où se trouve « Titans Tamer.exe »)", AutoSize = true, ForeColor = Dim, Location = new Point(0, y) };
+                var lbl = new Label { Text = "Dossier du jeu (celui qui contient « Titans Tamer.exe »)", AutoSize = true, ForeColor = Txt, Font = new Font("Segoe UI Semibold", 10f), Location = new Point(0, y) };
                 body.Controls.Add(lbl); y += 26;
-                gameBox.SetBounds(0, y, body.Width - 120, 30); gameBox.BackColor = Panel; gameBox.ForeColor = Txt; gameBox.BorderStyle = BorderStyle.FixedSingle;
+                gameBox.SetBounds(0, y, body.Width - 120, 30); gameBox.BackColor = Panel; gameBox.ForeColor = Txt; gameBox.BorderStyle = BorderStyle.FixedSingle; gameBox.Font = new Font("Segoe UI", 11f);
                 gameBox.Text = gameArg ?? Setup.DetectGame() ?? "";
                 body.Controls.Add(gameBox);
                 browse.Text = "Parcourir…"; browse.SetBounds(body.Width - 110, y - 1, 110, 32); Style(browse, false);
@@ -137,12 +154,12 @@ namespace TMS.Setup
                 body.Controls.Add(browse); y += 46;
                 desktop.ForeColor = Txt; desktop.Location = new Point(0, y); body.Controls.Add(desktop); y += 34;
                 var info = new Label { AutoSize = false, Size = new Size(body.Width, 44), Location = new Point(0, y), ForeColor = Dim,
-                    Text = "Télécharge toujours la dernière version publiée sur GitHub. Installe aussi BepInEx dans le jeu s'il manque. Aucun droit administrateur nécessaire." };
+                    Text = "La dernière version est téléchargée depuis GitHub, avec BepInEx s'il manque dans le jeu. Pas besoin de droits administrateur." };
                 body.Controls.Add(info); y += 54;
             }
             status.SetBounds(0, y, body.Width, 24); status.ForeColor = Dim; status.Text = mode == Mode.Install ? "Prêt." : "Préparation…";
             body.Controls.Add(status); y += 30;
-            bar.SetBounds(0, y, body.Width, 8); body.Controls.Add(bar); y += 26;
+            bar.SetBounds(0, y, body.Width, 14); body.Controls.Add(bar); y += 26;
             if (mode == Mode.Install)
             {
                 main.Text = "Installer"; main.SetBounds(body.Width - 160, y, 160, 40); Style(main, true);
@@ -257,10 +274,11 @@ namespace TMS.Setup
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
-            using (var b = new SolidBrush(Color.FromArgb(40, 255, 255, 255))) g.FillRectangle(b, ClientRectangle);
+            using (var b = new SolidBrush(Color.FromArgb(244, 247, 241))) g.FillRectangle(b, ClientRectangle);
             Rectangle r = indet ? new Rectangle((int)((phase - 0.4f) * Width), 0, (int)(Width * 0.4f), Height) : new Rectangle(0, 0, Width * value / 100, Height);
             if (r.Width <= 0) return;
-            using (var b = new LinearGradientBrush(new Rectangle(0, 0, Math.Max(1, Width), Height), Color.FromArgb(139, 92, 246), Color.FromArgb(224, 90, 214), 0f)) g.FillRectangle(b, r);
+            using (var b = new SolidBrush(Color.FromArgb(238, 106, 36))) g.FillRectangle(b, r);
+            using (var p = new Pen(Color.FromArgb(31, 29, 36), 2)) g.DrawRectangle(p, 1, 1, Width - 2, Height - 2);
         }
     }
 }
