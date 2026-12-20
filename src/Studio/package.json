@@ -1,8 +1,0 @@
-{
-  "name": "titans-mod-studio-web",
-  "private": true,
-  "description": "Dépendances de l'interface (copiées dans web/vendor par scripts/vendor.ps1).",
-  "dependencies": {
-    "monaco-editor": "0.52.2"
-  }
-}

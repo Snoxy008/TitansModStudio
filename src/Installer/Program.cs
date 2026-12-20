@@ -13,7 +13,6 @@ namespace TMS.Setup
     internal static class Program
     {
         // TitansModStudio-Setup.exe                         installation (fenêtre)
-        // TitansModStudio-Setup.exe --update <zip> --dir <dossier> --game <jeu> --pid <pid> --relaunch
         // TitansModStudio-Setup.exe --uninstall
         // Options de test : --zip <paquet local> --install-dir <dossier> --game <jeu> --silent --no-shortcuts --no-registry
         [STAThread]
@@ -34,7 +33,6 @@ namespace TMS.Setup
                 f.Close();
                 return 0;
             }
-            if (Arg("--update") != null) { Application.Run(new SetupForm(SetupForm.Mode.Update, Arg("--update"), Arg("--dir"), Arg("--game"), Has("--relaunch"), int.TryParse(Arg("--pid"), out var pid) ? pid : 0)); return 0; }
 
             var form = new SetupForm(SetupForm.Mode.Install, Arg("--zip"), Arg("--install-dir"), Arg("--game"), true, 0)
             { Silent = Has("--silent"), NoShortcuts = Has("--no-shortcuts"), NoRegistry = Has("--no-registry") };
@@ -44,11 +42,12 @@ namespace TMS.Setup
 
         private static void RunUninstall()
         {
-            if (MessageBox.Show("Désinstaller Titans Mod Studio ?\n\nLes mods installés dans le jeu et tes projets sont conservés.", "Titans Mod Studio", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
-            var dir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
-            string game = null;
-            try { var f = Path.Combine(Setup.DataDir, "game.path"); if (File.Exists(f)) game = File.ReadAllText(f).Trim(); } catch { }
-            try { Setup.Uninstall(dir, game, s => { }); MessageBox.Show("Titans Mod Studio est désinstallé.", "Titans Mod Studio", MessageBoxButtons.OK, MessageBoxIcon.Information); }
+            if (MessageBox.Show("Désinstaller le gestionnaire de mods (bouton MODS) ?\n\nBepInEx et les mods installés restent dans le dossier du jeu.", "Titans Mod Studio", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+            // l'installeur est rangé dans <jeu>\BepInEx\TMS : le jeu est trois dossiers au-dessus
+            var here = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
+            string game = Path.GetFullPath(Path.Combine(here, "..", ".."));
+            if (!Setup.IsGameDir(game)) try { var f = Path.Combine(Setup.DataDir, "game.path"); if (File.Exists(f)) game = File.ReadAllText(f).Trim(); } catch { }
+            try { Setup.Uninstall(game, s => { }); MessageBox.Show("Le gestionnaire de mods est désinstallé. BepInEx et tes mods sont restés dans le dossier du jeu.", "Titans Mod Studio", MessageBoxButtons.OK, MessageBoxIcon.Information); }
             catch (Exception e) { MessageBox.Show("Erreur : " + e.Message, "Titans Mod Studio", MessageBoxButtons.OK, MessageBoxIcon.Error); }
         }
     }
@@ -69,12 +68,11 @@ namespace TMS.Setup
         public int ExitCode;
 
         private readonly TextBox gameBox = new TextBox();
-        private readonly CheckBox desktop = new CheckBox { Text = "Créer un raccourci sur le Bureau", Checked = true, AutoSize = true };
         private readonly Label status = new Label { AutoSize = false };
         private readonly ProgressBarX bar = new ProgressBarX();
         private readonly Button main = new Button(), browse = new Button();
         private readonly Panel body = new Panel();
-        private string installedDir;
+        private string installedGame;
 
         public SetupForm(Mode mode, string zip, string dir, string game, bool relaunch, int pid)
         {
@@ -152,9 +150,8 @@ namespace TMS.Setup
                         if (d.ShowDialog(this) == DialogResult.OK) gameBox.Text = Path.GetDirectoryName(d.FileName);
                 };
                 body.Controls.Add(browse); y += 46;
-                desktop.ForeColor = Txt; desktop.Location = new Point(0, y); body.Controls.Add(desktop); y += 34;
                 var info = new Label { AutoSize = false, Size = new Size(body.Width, 44), Location = new Point(0, y), ForeColor = Dim,
-                    Text = "La dernière version est téléchargée depuis GitHub, avec BepInEx s'il manque dans le jeu. Pas besoin de droits administrateur." };
+                    Text = "Installe BepInEx (s'il manque) et le bouton MODS dans le jeu, en prenant la dernière version sur GitHub. Le jeu vérifie ensuite les mises à jour à chaque lancement." };
                 body.Controls.Add(info); y += 54;
             }
             status.SetBounds(0, y, body.Width, 24); status.ForeColor = Dim; status.Text = mode == Mode.Install ? "Prêt." : "Préparation…";
@@ -163,7 +160,7 @@ namespace TMS.Setup
             if (mode == Mode.Install)
             {
                 main.Text = "Installer"; main.SetBounds(body.Width - 160, y, 160, 40); Style(main, true);
-                main.Click += async (s, e) => { if (installedDir != null) { Launch(); Close(); } else await Run(); };
+                main.Click += async (s, e) => { if (installedGame != null) { Launch(); Close(); } else await Run(); };
                 body.Controls.Add(main);
             }
         }
@@ -179,30 +176,11 @@ namespace TMS.Setup
 
         private async Task Run()
         {
-            main.Enabled = browse.Enabled = gameBox.Enabled = desktop.Enabled = false;
+            main.Enabled = browse.Enabled = gameBox.Enabled = false;
             try
             {
                 string game = mode == Mode.Install ? gameBox.Text.Trim().Trim('"') : gameArg;
                 if (mode == Mode.Install && !Setup.IsGameDir(game)) throw new Exception("Ce dossier ne contient pas « Titans Tamer.exe ». Choisis le dossier du jeu.");
-                string dir = dirArg ?? Setup.DefaultInstallDir;
-
-                if (mode == Mode.Update)
-                {
-                    Log("Fermeture de Titans Mod Studio…");
-                    bar.Indeterminate = true;
-                    await Task.Run(() => Setup.WaitForExit(pid));
-                    var upVersion = ReadVersion(zipArg);
-                    await Task.Run(() => Setup.InstallPackage(zipArg, dir, game, upVersion, Log));
-                    try { File.Delete(zipArg); } catch { }
-                    if (!NoRegistry) try { Setup.RegisterUninstall(dir, upVersion); } catch { }
-                    Log("Mise à jour terminée !");
-                    bar.Indeterminate = false; bar.Value = 100;
-                    if (relaunch) Process.Start(Path.Combine(dir, "TitansModStudio.exe"), "--updated");
-                    await Task.Delay(600);
-                    Close();
-                    return;
-                }
-
                 string zip = zipArg, version;
                 if (zip == null)
                 {
@@ -218,15 +196,14 @@ namespace TMS.Setup
 
                 bar.Indeterminate = true;
                 await Setup.EnsureBepInEx(game, Log);
-                await Task.Run(() => Setup.InstallPackage(zip, dir, game, version, Log));
-                if (!NoShortcuts) { Log("Création des raccourcis…"); Setup.CreateShortcuts(dir, desktop.Checked); }
-                if (!NoRegistry) Setup.RegisterUninstall(dir, version);
+                await Task.Run(() => Setup.InstallPackage(zip, game, version, Log));
+                if (!NoRegistry) Setup.RegisterUninstall(game, version);
                 if (zipArg == null) try { File.Delete(zip); } catch { }
 
                 bar.Indeterminate = false; bar.Value = 100;
-                installedDir = dir;
-                Log($"✓ Titans Mod Studio {version} est installé. Il se mettra à jour tout seul.");
-                main.Text = "Lancer le Studio"; main.Enabled = true;
+                installedGame = game;
+                Log($"Version {version} installée. Lance le jeu : le bouton MODS est dans le menu principal.");
+                main.Text = "Lancer le jeu"; main.Enabled = true;
                 if (Silent) { ExitCode = 0; Close(); }
             }
             catch (Exception e)
@@ -238,8 +215,7 @@ namespace TMS.Setup
                 ExitCode = 1;
                 if (Silent) { Console.Error.WriteLine(msg); Close(); return; }
                 MessageBox.Show(this, msg, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
-                main.Enabled = browse.Enabled = gameBox.Enabled = desktop.Enabled = true;
-                if (mode == Mode.Update) Close();
+                main.Enabled = browse.Enabled = gameBox.Enabled = true;
             }
         }
 
@@ -259,7 +235,7 @@ namespace TMS.Setup
 
         private void Launch()
         {
-            try { Process.Start(Path.Combine(installedDir, "TitansModStudio.exe")); } catch { }
+            try { Process.Start(new ProcessStartInfo(Path.Combine(installedGame, Setup.GameExe)) { WorkingDirectory = installedGame }); } catch { }
         }
     }
 

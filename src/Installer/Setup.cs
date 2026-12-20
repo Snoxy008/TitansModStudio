@@ -20,7 +20,6 @@ namespace TMS.Setup
         public const string BepInExUrl = "https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.6/BepInEx_win_x64_5.4.23.6.zip";
         public const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\TitansModStudio";
 
-        public static string DefaultInstallDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "TitansModStudio");
         public static string DataDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TitansModStudio");
 
         private static HttpClient http;
@@ -137,89 +136,58 @@ namespace TMS.Setup
 
         public static bool GameRunning => Process.GetProcessesByName("Titans Tamer").Length > 0;
 
-        /// <summary>Installe (ou met à jour) depuis le paquet de release.</summary>
-        public static void InstallPackage(string zip, string installDir, string game, string version, Action<string> log)
+        public static string TmsDir(string game) => Path.Combine(game, "BepInEx", "TMS");
+        public static string InstalledSetup(string game) => Path.Combine(TmsDir(game), "TitansModStudio-Setup.exe");
+
+        /// <summary>Installe (ou met à jour) le gestionnaire de mods dans le dossier du jeu.</summary>
+        public static void InstallPackage(string zip, string game, string version, Action<string> log)
         {
-            log("Installation de Titans Mod Studio…");
-            Directory.CreateDirectory(installDir);
-            Extract(zip, "studio", installDir);
-            Extract(zip, "runtime", Path.Combine(installDir, "runtime")); // gardé pour « Réparer »
-
-            if (IsGameDir(game))
-            {
-                if (GameRunning) log("⚠ Le jeu est lancé : ses plugins seront mis à jour au prochain démarrage du Studio (Paramètres › Réparer).");
-                else
-                {
-                    log("Mise à jour des plugins dans le jeu…");
-                    Extract(zip, "runtime", Path.Combine(game, "BepInEx"));
-                    var tms = Path.Combine(game, "BepInEx", "TMS");
-                    Directory.CreateDirectory(Path.Combine(tms, "mods"));
-                    File.WriteAllText(Path.Combine(tms, "version.txt"), version);
-                    File.WriteAllText(Path.Combine(tms, "studio.path"), Path.Combine(installDir, "TitansModStudio.exe"));
-                }
-                Directory.CreateDirectory(DataDir);
-                File.WriteAllText(Path.Combine(DataDir, "game.path"), game);
-            }
-
-            // l'installeur reste à côté du Studio : il sert aux mises à jour et à la désinstallation
+            if (GameRunning) throw new Exception("Ferme le jeu avant d'installer.");
+            log("Installation dans le jeu…");
+            Extract(zip, "runtime", Path.Combine(game, "BepInEx"));
+            var tms = TmsDir(game);
+            Directory.CreateDirectory(Path.Combine(tms, "mods"));
+            File.WriteAllText(Path.Combine(tms, "version.txt"), version);
+            try { File.Delete(Path.Combine(tms, "studio.path")); } catch { }
+            // l'installeur reste dans le jeu : il sert à désinstaller
             var self = Process.GetCurrentProcess().MainModule.FileName;
-            var copy = Path.Combine(installDir, "TitansModStudio-Setup.exe");
+            var copy = InstalledSetup(game);
             if (!string.Equals(Path.GetFullPath(self), Path.GetFullPath(copy), StringComparison.OrdinalIgnoreCase))
                 try { File.Copy(self, copy, true); } catch { }
+            Directory.CreateDirectory(DataDir);
+            File.WriteAllText(Path.Combine(DataDir, "game.path"), game);
         }
 
-        public static void CreateShortcuts(string installDir, bool desktop)
-        {
-            var exe = Path.Combine(installDir, "TitansModStudio.exe");
-            var menu = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Titans Mod Studio.lnk");
-            Shortcut(menu, exe, installDir);
-            if (desktop) Shortcut(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Titans Mod Studio.lnk"), exe, installDir);
-        }
-
-        private static void Shortcut(string lnk, string target, string workDir)
-        {
-            var t = Type.GetTypeFromProgID("WScript.Shell");
-            dynamic shell = Activator.CreateInstance(t);
-            var s = shell.CreateShortcut(lnk);
-            s.TargetPath = target;
-            s.WorkingDirectory = workDir;
-            s.IconLocation = target + ",0";
-            s.Description = "Créer et installer des mods pour Titans Tamer";
-            s.Save();
-        }
-
-        public static void RegisterUninstall(string installDir, string version)
+        public static void RegisterUninstall(string game, string version)
         {
             using (var k = Registry.CurrentUser.CreateSubKey(UninstallKey))
             {
-                k.SetValue("DisplayName", "Titans Mod Studio");
+                k.SetValue("DisplayName", "Titans Mod Studio (mods pour Titans Tamer)");
                 k.SetValue("DisplayVersion", version);
                 k.SetValue("Publisher", "Titans Mod Studio (open source)");
-                k.SetValue("DisplayIcon", Path.Combine(installDir, "TitansModStudio.exe"));
-                k.SetValue("InstallLocation", installDir);
-                k.SetValue("UninstallString", "\"" + Path.Combine(installDir, "TitansModStudio-Setup.exe") + "\" --uninstall");
+                k.SetValue("DisplayIcon", InstalledSetup(game));
+                k.SetValue("InstallLocation", game);
+                k.SetValue("UninstallString", "\"" + InstalledSetup(game) + "\" --uninstall");
                 k.SetValue("URLInfoAbout", "https://github.com/" + Repo);
                 k.SetValue("NoModify", 1, RegistryValueKind.DWord);
                 k.SetValue("NoRepair", 1, RegistryValueKind.DWord);
-                try { k.SetValue("EstimatedSize", (int)(Directory.GetFiles(installDir, "*", SearchOption.AllDirectories).Sum(f => new FileInfo(f).Length) / 1024), RegistryValueKind.DWord); } catch { }
             }
         }
 
-        /// <summary>Retire le Studio, ses raccourcis et ses plugins du jeu. Les mods installés et BepInEx restent.</summary>
-        public static void Uninstall(string installDir, string game, Action<string> log)
+        /// <summary>Retire les plugins du gestionnaire de mods. BepInEx et les mods installés restent.</summary>
+        public static void Uninstall(string game, Action<string> log)
         {
-            foreach (var p in Process.GetProcessesByName("TitansModStudio")) { try { p.Kill(); p.WaitForExit(3000); } catch { } }
-            foreach (var lnk in new[] { Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Titans Mod Studio.lnk"), Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Titans Mod Studio.lnk") })
-                try { if (File.Exists(lnk)) File.Delete(lnk); } catch { }
-            if (IsGameDir(game) && !GameRunning)
+            if (IsGameDir(game))
             {
-                log("Retrait des plugins Titans Mod Studio du jeu…");
-                foreach (var f in new[] { @"BepInEx\plugins\ModManager.dll", @"BepInEx\plugins\CustomContent.dll", @"BepInEx\patchers\ModManager.Patcher.dll", @"BepInEx\TMS\version.txt", @"BepInEx\TMS\studio.path" })
+                if (GameRunning) throw new Exception("Ferme le jeu avant de désinstaller.");
+                log("Retrait des plugins du jeu…");
+                foreach (var f in new[] { @"BepInEx\plugins\ModManager.dll", @"BepInEx\plugins\CustomContent.dll", @"BepInEx\patchers\ModManager.Patcher.dll", @"BepInEx\TMS\version.txt" })
                     try { var p = Path.Combine(game, f); if (File.Exists(p)) File.Delete(p); } catch { }
             }
             try { Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false); } catch { }
-            // le dossier contient l'exe en cours : suppression différée
-            Process.Start(new ProcessStartInfo("cmd.exe", $"/c ping -n 3 127.0.0.1 >nul & rmdir /s /q \"{installDir}\"") { CreateNoWindow = true, UseShellExecute = false });
+            var setup = InstalledSetup(game);
+            if (File.Exists(setup))
+                Process.Start(new ProcessStartInfo("cmd.exe", $"/c ping -n 3 127.0.0.1 >nul & del /f /q \"{setup}\"") { CreateNoWindow = true, UseShellExecute = false });
         }
 
         public static void WaitForExit(int pid)

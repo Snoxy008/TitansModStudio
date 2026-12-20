@@ -41,6 +41,7 @@ namespace ModManager
 
         private void Update()
         {
+            if (Tms.RestartReady) Tms.ApplyUpdateAndRestart();
             if (!ModMenu.IsCapturingKey && OpenKey.Value.IsDown())
                 ModMenu.Toggle();
         }
@@ -52,7 +53,7 @@ namespace ModManager
         {
             ModMenu.OnGUI();
 
-            // Petit bandeau au lancement quand une nouvelle version de Titans Mod Studio existe
+            // Petit bandeau au lancement quand une nouvelle version existe
             if (Tms.UpdateAvailable && updateToastUntil < 0) updateToastUntil = Time.realtimeSinceStartup + 12f;
             if (updateToastUntil > 0 && Time.realtimeSinceStartup < updateToastUntil && !ModMenu.IsOpen)
             {
@@ -66,8 +67,8 @@ namespace ModManager
                     toastStyle.normal.textColor = Color.white;
                 }
                 var r = new Rect(Screen.width - 520, 20, 500, 74);
-                GUI.Box(r, $"<b>Mise à jour disponible : Titans Mod Studio {Tms.LatestVersion}</b>\nOuvre le Studio (ou le menu MODS) pour l'installer.", toastStyle);
-                if (Event.current.type == EventType.MouseDown && r.Contains(Event.current.mousePosition)) { updateToastUntil = 0; Tms.OpenStudio(); }
+                GUI.Box(r, $"<b>Mise à jour disponible : version {Tms.LatestVersion}</b>\nClique ici ou ouvre le menu MODS pour l'installer.", toastStyle);
+                if (Event.current.type == EventType.MouseDown && r.Contains(Event.current.mousePosition)) { updateToastUntil = 0; ModMenu.Open(); }
             }
         }
     }

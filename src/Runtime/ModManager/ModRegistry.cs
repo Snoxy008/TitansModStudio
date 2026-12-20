@@ -29,7 +29,7 @@ namespace ModManager
         public bool WantEnabled = true;
         public bool LiveDisabled;
 
-        // Paquet Titans Mod Studio (BepInEx\TMS\mods\<id>) : contenu + code compilé
+        // Paquet de mod (BepInEx\TMS\mods\<id>) : contenu + code compilé
         public bool IsPackage;
         public string PackageDir;
         public bool PackageStartEnabled;
@@ -103,7 +103,7 @@ namespace ModManager
                 e.LiveDisabled = e.IsLoaded && liveDisabled.Contains(e.RelPath);
             }
 
-            // 4) Paquets Titans Mod Studio
+            // 4) Paquets de mods
             bool first = packageStart == null;
             if (first) packageStart = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
             if (Directory.Exists(Tms.PackagesRoot))

@@ -15,7 +15,12 @@ namespace ModManager
         private const float PanelW = 1240f, PanelH = 744f;
 
         // Hauteur de la zone liste/détails : plus petite quand le bandeau "redémarrer" est affiché.
-        private static float BodyHeight => ModRegistry.NeedsRestart ? 492f : 560f;
+        private static bool RestartBanner => ModRegistry.NeedsRestart || Library.NeedsRestart;
+        private static float BodyHeight => (RestartBanner ? 440f : 508f) - (Tms.UpdateAvailable ? 44f : 0f);
+
+        private static string tab = "installed";   // installed | library
+        private static LibMod libSelected;
+        private static Vector2 libScroll, libDetailScroll;
 
         public static bool IsOpen { get; private set; }
         public static bool IsCapturingKey => capturing != null;
@@ -136,13 +141,16 @@ namespace ModManager
             float w = Mathf.Min(PanelW, vw - 40f);
             var rect = new Rect((vw - w) / 2f, (RefHeight - PanelH) / 2f, w, PanelH);
 
+            if (ev.type == EventType.Layout) Library.MainThreadTick();
+
             GUILayout.BeginArea(rect, Styles.Panel);
             DrawHeader();
+            GUILayout.Space(8);
+            DrawTabs();
             GUILayout.Space(10);
             GUILayout.BeginHorizontal();
-            DrawList();
-            GUILayout.Space(18);
-            DrawDetails();
+            if (tab == "library") { DrawLibList(); GUILayout.Space(18); DrawLibDetails(); }
+            else { DrawList(); GUILayout.Space(18); DrawDetails(); }
             GUILayout.EndHorizontal();
             GUILayout.Space(10);
             DrawFooter();
@@ -159,14 +167,130 @@ namespace ModManager
             GUILayout.BeginVertical();
             GUILayout.Space(14);
             int active = ModRegistry.Mods.Count(m => m.State == ModState.Active);
-            GUILayout.Label($"{ModRegistry.Mods.Count} mod(s) installé(s) · {active} actif(s) · <b>{Plugin.OpenKey.Value}</b> pour ouvrir ce menu partout", Styles.MutedLabel);
-            if (Tms.UpdateAvailable)
-                GUILayout.Label(Color($"Titans Mod Studio {Tms.LatestVersion} est disponible : ouvre le Studio pour mettre à jour.", Styles.Yellow), Styles.MutedLabel);
+            GUILayout.Label($"{ModRegistry.Mods.Count} installés, {active} actifs. <b>{Plugin.OpenKey.Value}</b> ouvre ce menu n'importe où.", Styles.MutedLabel);
             GUILayout.EndVertical();
             GUILayout.FlexibleSpace();
             if (GUILayout.Button("X", Styles.ButtonClose, GUILayout.Width(48), GUILayout.Height(48)))
                 Defer(Close);
             GUILayout.EndHorizontal();
+        }
+
+        private static void DrawTabs()
+        {
+            if (Tms.UpdateAvailable)
+            {
+                GUILayout.BeginHorizontal(Styles.Banner, GUILayout.Height(40));
+                GUILayout.Label($"<b>La version {Tms.LatestVersion} est sortie</b> (tu as la {Tms.InstalledVersion}). " + (Tms.UpdateState ?? ""), Styles.Label);
+                GUILayout.FlexibleSpace();
+                bool busy = Tms.UpdateState != null && !Tms.UpdateState.StartsWith("Erreur");
+                GUI.enabled = !busy;
+                if (GUILayout.Button(busy ? "Patiente…" : "Mettre à jour et redémarrer", Styles.ButtonAccent, GUILayout.Width(300), GUILayout.Height(34)))
+                    Defer(Tms.InstallUpdateAsync);
+                GUI.enabled = true;
+                GUILayout.EndHorizontal();
+                GUILayout.Space(4);
+            }
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Toggle(tab == "installed", "  Installés  ", tab == "installed" ? Styles.ButtonAccent : Styles.Button, GUILayout.Height(40), GUILayout.Width(190)) && tab != "installed")
+                Defer(() => { tab = "installed"; ModRegistry.Refresh(); });
+            GUILayout.Space(6);
+            if (GUILayout.Toggle(tab == "library", "  Bibliothèque  ", tab == "library" ? Styles.ButtonAccent : Styles.Button, GUILayout.Height(40), GUILayout.Width(190)) && tab != "library")
+                Defer(() => { tab = "library"; Library.FetchAsync(); });
+            GUILayout.FlexibleSpace();
+            if (tab == "library")
+            {
+                if (GUILayout.Button("Actualiser", Styles.Button, GUILayout.Height(40), GUILayout.Width(150))) Defer(() => Library.FetchAsync(true));
+                if (GUILayout.Button("Publier un mod", Styles.Button, GUILayout.Height(40), GUILayout.Width(190)))
+                    Defer(() => Application.OpenURL($"https://github.com/{Tms.Repo}/blob/main/CONTRIBUTING.md"));
+            }
+            GUILayout.EndHorizontal();
+        }
+
+        // ------------------------------------------------------------------ bibliothèque
+
+        private static void DrawLibList()
+        {
+            GUILayout.BeginVertical(GUILayout.Width(400));
+            libScroll = GUILayout.BeginScrollView(libScroll, false, false, GUIStyle.none, GUI.skin.verticalScrollbar, GUILayout.Height(BodyHeight));
+            var state = Library.State;
+            if (state == "loading" || state == "idle") GUILayout.Label("Chargement de la bibliothèque…", Styles.MutedLabel);
+            else if (state == "error") GUILayout.Label("Bibliothèque injoignable : vérifie ta connexion, puis « Actualiser ».\n" + Library.Error, Styles.MutedLabel);
+            else if (Library.Mods.Count == 0) GUILayout.Label("La bibliothèque est vide pour l'instant.", Styles.MutedLabel);
+            foreach (var m in Library.Mods)
+            {
+                bool isSel = m == libSelected;
+                GUILayout.BeginVertical(isSel ? Styles.CardSelected : Styles.Card_);
+                GUILayout.BeginHorizontal();
+                var thumb = GUILayoutUtility.GetRect(56, 56, GUILayout.Width(56), GUILayout.Height(56));
+                if (m.Thumb != null) GUI.DrawTexture(thumb, m.Thumb, ScaleMode.ScaleAndCrop);
+                GUILayout.Space(10);
+                GUILayout.BeginVertical();
+                GUILayout.Label(m.Name, Styles.CardTitle, GUILayout.Width(280));
+                GUILayout.Label(m.UpdateAvailable ? Color("Mise à jour disponible", Styles.Accent) : m.InstalledVersion != null ? Color("Installé", Styles.Green) : "par " + m.Author, Styles.Small);
+                GUILayout.EndVertical();
+                GUILayout.EndHorizontal();
+                GUILayout.EndVertical();
+                var r = GUILayoutUtility.GetLastRect();
+                if (Event.current.type == EventType.MouseDown && r.Contains(Event.current.mousePosition) && !isSel)
+                {
+                    var target = m;
+                    Defer(() => { libSelected = target; libDetailScroll = Vector2.zero; });
+                    MenuButton.Sfx("ButtonClick");
+                    Event.current.Use();
+                }
+            }
+            GUILayout.EndScrollView();
+            GUILayout.EndVertical();
+            if (libSelected == null && Library.Mods.Count > 0 && Event.current.type == EventType.Layout) libSelected = Library.Mods[0];
+        }
+
+        private static void DrawLibDetails()
+        {
+            GUILayout.BeginVertical(Styles.Card_, GUILayout.ExpandWidth(true), GUILayout.Height(BodyHeight));
+            var m = libSelected;
+            if (m == null) { GUILayout.Label("Choisis un mod à gauche.", Styles.MutedLabel); GUILayout.EndVertical(); return; }
+            GUILayout.BeginHorizontal();
+            if (m.Thumb != null)
+            {
+                var r = GUILayoutUtility.GetRect(150, 150, GUILayout.Width(150), GUILayout.Height(150));
+                GUI.DrawTexture(r, m.Thumb, ScaleMode.ScaleAndCrop);
+                GUILayout.Space(16);
+            }
+            GUILayout.BeginVertical();
+            GUILayout.Label(m.Name, Styles.Title);
+            GUILayout.Label($"Version {m.Version}, par {m.Author}. Vérifié avant publication.", Styles.MutedLabel);
+            var parts = new List<string>();
+            if (m.Characters > 0) parts.Add(m.Characters + (m.Characters > 1 ? " personnages" : " personnage"));
+            if (m.Skins > 0) parts.Add(m.Skins + (m.Skins > 1 ? " skins" : " skin"));
+            if (m.Accessories > 0) parts.Add(m.Accessories + (m.Accessories > 1 ? " accessoires" : " accessoire"));
+            if (m.HasCode) parts.Add("du code (relu et compilé par le mainteneur)");
+            if (parts.Count > 0) GUILayout.Label("Contient " + string.Join(", ", parts) + ".", Styles.Small);
+            GUILayout.Space(10);
+            GUILayout.BeginHorizontal();
+            if (m.Busy != null && !m.Busy.StartsWith("Erreur"))
+            {
+                GUI.enabled = false;
+                GUILayout.Button(m.Busy, Styles.ButtonAccent, GUILayout.Width(240), GUILayout.Height(44));
+                GUI.enabled = true;
+            }
+            else if (m.InstalledVersion == null || m.UpdateAvailable)
+            {
+                if (GUILayout.Button(m.UpdateAvailable ? "Mettre à jour" : "Installer", Styles.ButtonAccent, GUILayout.Width(240), GUILayout.Height(44)))
+                { var t = m; Defer(() => Library.InstallAsync(t)); MenuButton.Sfx("ButtonClick"); }
+            }
+            else GUILayout.Label(Color("Installé (version " + m.InstalledVersion + ")", Styles.Green), Styles.Label, GUILayout.Height(44));
+            if (!string.IsNullOrEmpty(m.Source) && GUILayout.Button("Voir la source", Styles.Button, GUILayout.Width(170), GUILayout.Height(44)))
+            { var url = m.Source; Defer(() => Application.OpenURL(url)); }
+            GUILayout.EndHorizontal();
+            if (m.Busy != null && m.Busy.StartsWith("Erreur")) GUILayout.Label(Color(m.Busy, Styles.Red), Styles.Small);
+            GUILayout.EndVertical();
+            GUILayout.EndHorizontal();
+            GUILayout.Space(12);
+            libDetailScroll = GUILayout.BeginScrollView(libDetailScroll, false, false, GUIStyle.none, GUI.skin.verticalScrollbar);
+            var desc = new GUIStyle(Styles.Label) { wordWrap = true };
+            GUILayout.Label(string.IsNullOrEmpty(m.Description) ? "Pas de description." : m.Description, desc);
+            GUILayout.EndScrollView();
+            GUILayout.EndVertical();
         }
 
         private static void DrawList()
@@ -232,7 +356,7 @@ namespace ModManager
             GUILayout.BeginHorizontal();
             GUILayout.BeginVertical();
             GUILayout.Label(m.Name, Styles.Title);
-            GUILayout.Label(m.IsPackage ? $"Version {m.Version}" + (m.Author.Length > 0 ? " · par " + m.Author : "") + " · paquet Titans Mod Studio" : $"Version {m.Version} · {m.RelPath}", Styles.MutedLabel);
+            GUILayout.Label(m.IsPackage ? $"Version {m.Version}" + (m.Author.Length > 0 ? ", par " + m.Author : "") : $"Version {m.Version}, fichier {m.RelPath}", Styles.MutedLabel);
             if (m.IsPackage && m.Description.Length > 0) GUILayout.Label(m.Description, Styles.Small);
             GUILayout.EndVertical();
             GUILayout.FlexibleSpace();
@@ -439,12 +563,12 @@ namespace ModManager
 
         private static void DrawFooter()
         {
-            if (ModRegistry.NeedsRestart)
+            if (RestartBanner)
             {
                 GUILayout.BeginHorizontal(Styles.Banner);
                 GUILayout.BeginVertical();
                 GUILayout.Space(8);
-                GUILayout.Label(Color("Des mods seront chargés au prochain lancement du jeu.", Styles.Yellow), Styles.Label);
+                GUILayout.Label("Les changements seront appliqués au prochain lancement du jeu.", Styles.Label);
                 GUILayout.EndVertical();
                 GUILayout.FlexibleSpace();
                 if (GUILayout.Button("REDÉMARRER LE JEU", Styles.ButtonAccent, GUILayout.Width(250), GUILayout.Height(40)))
@@ -453,8 +577,6 @@ namespace ModManager
             }
 
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Ouvrir Titans Mod Studio", Styles.Button, GUILayout.Height(42)))
-                Defer(() => { if (!Tms.OpenStudio()) ModRegistry.OpenModsFolder(); });
             if (GUILayout.Button("Ouvrir le dossier des mods", Styles.Button, GUILayout.Height(42)))
                 Defer(ModRegistry.OpenModsFolder);
             if (GUILayout.Button("Actualiser la liste", Styles.Button, GUILayout.Height(42)))

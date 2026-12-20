@@ -14,3 +14,7 @@ src/Studio/web/vendor/
 Titans Tamer_Data/
 GameSource/
 export/
+
+# Code compilé des mods de la bibliothèque (fait par le mainteneur après relecture)
+!library/mods/*/bin/
+!library/mods/*/bin/*.dll

@@ -6,8 +6,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Merci ! Le plus simple : dans **Titans Mod Studio › Créer › ton mod › Tester et publier › Soumettre à la bibliothèque**.
-        Le robot vérifie ton fichier en quelques minutes, puis un humain relit le contenu (et le code s'il y en a).
+        Merci ! Zippe le contenu de ton dossier de mod (`mod.json` à la racine) et joins-le ci-dessous.
+        Le robot vérifie ton fichier en quelques minutes, puis un humain relit le contenu (et le code s'il y en a). Guide : https://github.com/Snoxy008/TitansModStudio/blob/main/docs/creer-un-mod.md
   - type: input
     id: mod-id
     attributes:
@@ -19,7 +19,7 @@ body:
     id: fichier
     attributes:
       label: Fichier du mod
-      description: Glisse ici le .zip exporté par Titans Mod Studio (Explorateur ouvert dessus après « Soumettre »).
+      description: Glisse ici le .zip de ton mod.
       placeholder: Glisse le fichier .zip ici
     validations: { required: true }
   - type: textarea

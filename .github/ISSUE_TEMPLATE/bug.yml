@@ -11,12 +11,12 @@ body:
   - type: input
     id: version
     attributes:
-      label: Version de Titans Mod Studio
-      description: Visible en haut à gauche du Studio.
+      label: Version
+      description: Dans BepInEx\TMS\version.txt du jeu.
       placeholder: "2.0.0"
   - type: textarea
     id: logs
     attributes:
       label: Journal
-      description: Colle la fin de BepInEx\LogOutput.log (jeu) ou %APPDATA%\TitansModStudio\studio.log (Studio).
+      description: Colle la fin de BepInEx\LogOutput.log.
       render: text

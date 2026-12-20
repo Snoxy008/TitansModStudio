@@ -1,5 +1,5 @@
 # Documentation
 
-- [Format des mods](format-des-mods.md) : la structure d'un mod (`mod.json`, persos, skins, accessoires, code).
-- [Coder un mod](coder-un-mod.md) : écrire un plugin C# dans le Studio.
-- [Développement](developpement.md) : compiler le Studio, publier une version, gérer la bibliothèque.
+- [Créer un mod](creer-un-mod.md) : un perso, un skin, un accessoire ou du code, à la main.
+- [Format des mods](format-des-mods.md) : la structure exacte (`mod.json`, persos, skins, accessoires, code).
+- [Développement](developpement.md) : compiler, publier une version, gérer la bibliothèque.

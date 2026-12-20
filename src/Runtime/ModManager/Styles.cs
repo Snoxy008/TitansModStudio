@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace ModManager
 {
-    /// <summary>Styles IMGUI : mêmes couleurs que Titans Mod Studio (vert administratif, contours encre, orange).</summary>
+    /// <summary>Styles IMGUI : vert administratif (vert administratif, contours encre, orange).</summary>
     internal static class Styles
     {
         public static readonly Color Ink = Hex("1f1d24");

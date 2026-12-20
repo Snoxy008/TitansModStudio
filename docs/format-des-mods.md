@@ -1,6 +1,6 @@
 # Format des mods
 
-Un mod est un dossier (ou un `.zip` de ce dossier). C'est le même format pour un projet du Studio, un paquet installé dans le jeu (`BepInEx\TMS\mods\<id>`) et un mod de la bibliothèque (`library/mods/<id>`).
+Un mod est un dossier (ou un `.zip` de ce dossier). C'est le même format pour un mod installé dans le jeu (`BepInEx\TMS\mods\<id>`) et un mod de la bibliothèque (`library/mods/<id>`).
 
 ```
 mon-mod/
@@ -10,7 +10,8 @@ mon-mod/
 │  ├─ Characters/<Dossier>/character.json  + <atlas>/<sprite>.png
 │  ├─ Skins/<Dossier>/skin.json            + <atlas>/<sprite>.png
 │  └─ Accessories/<Dossier>/accessory.json + image.png
-└─ src/*.cs                          ← code C# (compilé chez le joueur)
+├─ src/*.cs                          ← code C# (source)
+└─ bin/<id>.dll                      ← code compilé : ajouté par le mainteneur, jamais par l'auteur
 ```
 
 ## mod.json
@@ -23,8 +24,7 @@ mon-mod/
   "author": "pseudo",
   "description": "Ce que fait le mod.",
   "tags": ["personnage", "accessoire"],
-  "game": "Titans Tamer",
-  "studio": "2.0.0"
+  "game": "Titans Tamer"
 }
 ```
 
@@ -67,10 +67,10 @@ Mêmes fichiers `<atlas>/<sprite>.png` qu'un personnage, mais appliqués aux per
 | `tab` | Onglet du menu : `Hats`, `Accessories`, `Tops`, `Bottoms`, `Underwear`, `Toys` |
 | `cost` | `0` = gratuit et possédé ; sinon il s'achète dans la boutique |
 | `attachTo` | Objet du perso qu'il suit (nom ou fin de chemin, ex : `head`, `headMover/head`) |
-| `position`, `scale`, `rotation` | Placement local (le Studio les règle à la souris) |
+| `position`, `scale`, `rotation` | Placement local, en unités du jeu (environ 61 pixels du sprite par unité) |
 | `sortLike`, `sortingOrderOffset` | Ordre d'affichage : comme cet objet du jeu, +1 devant, -1 derrière |
 | `lewdness` | Réaction du perso : `None`, `Generic`, `Lewd` |
 
 ## Code : `src/*.cs`
 
-Une classe `[BepInPlugin("<id du mod>", "Nom", "1.0.0")]` qui hérite de `BaseUnityPlugin`. Voir [coder-un-mod.md](coder-un-mod.md). Le code est compilé par le Studio sur la machine du joueur : **aucune DLL n'est acceptée** dans un mod.
+Une classe `[BepInPlugin("<id du mod>", "Nom", "1.0.0")]` qui hérite de `BaseUnityPlugin`. Voir [creer-un-mod.md](creer-un-mod.md). Dans une soumission, **aucune DLL n'est acceptée** : un mainteneur relit le source et le compile (`scripts\compiler-mod.cmd`), ce qui ajoute `bin/<id>.dll`.

@@ -6,7 +6,7 @@ Outils de la bibliothèque Titans Mod Studio (utilisés par les workflows GitHub
   python tools/tms.py build [--out dist/library]                    paquets + index.json de library/mods
   python tools/tms.py import-issue <fichier du corps de l'issue>    importe un mod soumis dans library/mods
 
-Les règles sont les mêmes que dans le Studio (src/Studio/Host/Validator.cs).
+
 Aucun code des mods n'est exécuté : tout est lu comme du texte.
 """
 import hashlib
@@ -48,6 +48,7 @@ class Report:
         self.files = 0
         self.bytes = 0
         self.has_code = False
+        self.has_bin = False
         self.characters, self.skins, self.accessories = [], [], []
 
     def add(self, level, file, msg):
@@ -88,7 +89,7 @@ def read_json(path, rep, rel):
         return None
 
 
-def check(folder):
+def check(folder, allow_bin=False):
     r = Report()
     m = read_json(os.path.join(folder, "mod.json"), r, "mod.json")
     if not isinstance(m, dict):
@@ -113,6 +114,9 @@ def check(folder):
             size = os.path.getsize(full)
             r.bytes += size
             ext = os.path.splitext(fn)[1].lower()
+            if ext == ".dll" and allow_bin and rel == f"bin/{m.get('id')}.dll":
+                r.has_bin = True
+                continue
             if ext not in ALLOWED:
                 r.add("error", rel, f"Type de fichier interdit ({ext or 'sans extension'}). Pas de .dll : le code est envoyé en source.")
                 continue
@@ -161,7 +165,8 @@ def check(folder):
         if not os.path.isfile(os.path.join(a, img)): r.add("error", rel, f"Image « {img} » introuvable.")
     if not (r.characters or r.skins or r.accessories or r.has_code):
         r.add("error", "", "Le mod est vide : ajoute un personnage, un skin, un accessoire ou du code.")
-    if r.has_code: r.add("info", "src/", "Ce mod contient du code : un humain doit le relire avant de l'accepter.")
+    if r.has_code: r.add("info", "src/", "Ce mod contient du code : un mainteneur le relit et le compile avant de le publier.")
+    if r.has_code and allow_bin and not r.has_bin: r.add("error", "bin/", "Code pas encore compilé : lance scripts\\compiler-mod.cmd <id>.")
     return r
 
 
@@ -190,7 +195,7 @@ def cmd_validate(args):
         if target.lower().endswith(".zip"):
             tmp = tempfile.mkdtemp()
             target = safe_extract(target, tmp)
-        r = check(target)
+        r = check(target, allow_bin="--library" in args)
         print(r.markdown() if md else json.dumps({"ok": r.ok, "issues": r.issues, "manifest": r.manifest}, ensure_ascii=False, indent=2))
         return 0 if r.ok else 1
     finally:
@@ -226,7 +231,7 @@ def cmd_build(args):
     for mid in sorted(os.listdir(LIB)) if os.path.isdir(LIB) else []:
         folder = os.path.join(LIB, mid)
         if not os.path.isdir(folder): continue
-        r = check(folder)
+        r = check(folder, allow_bin=True)
         if not r.ok or r.manifest.get("id") != mid:
             failed.append(mid)
             print(f"::error::{mid} : mod invalide ou id différent du dossier\n{r.markdown()}")
@@ -261,6 +266,8 @@ def cmd_import_issue(args):
     """Télécharge le .zip joint à une issue, le vérifie et (avec --apply) le range dans library/mods."""
     body = open(args[0], encoding="utf-8").read()
     apply = "--apply" in args
+    allow_code = "--allow-code" in args
+    id_file = args[args.index("--id-file") + 1] if "--id-file" in args else None
     report_path = args[args.index("--report") + 1] if "--report" in args else None
     urls = ATTACH_RE.findall(body)
 
@@ -284,7 +291,7 @@ def cmd_import_issue(args):
         r = check(folder)
         text = r.markdown()
         if not r.ok:
-            return finish(text + "\n\nCorrige ces points dans Titans Mod Studio (onglet *Tester et publier*), exporte à nouveau et remplace le fichier dans l'issue.", 1)
+            return finish(text + "\n\nCorrige ces points, refais le .zip et remplace le fichier dans l'issue.", 1)
         mid = r.manifest["id"]
         existing = os.path.join(LIB, mid, "mod.json")
         if os.path.isfile(existing):
@@ -292,12 +299,16 @@ def cmd_import_issue(args):
             if old.get("author", "").lower() != r.manifest.get("author", "").lower():
                 return finish(text + f"\n\n❌ L'identifiant `{mid}` appartient déjà au mod de **{old.get('author')}**. Choisis un autre identifiant.", 1)
             if tuple(map(int, old["version"].split("."))) >= tuple(map(int, r.manifest["version"].split("."))):
-                return finish(text + f"\n\n❌ La bibliothèque a déjà la version {old['version']} : augmente le numéro de version (Infos du mod › +1).", 1)
+                return finish(text + f"\n\n❌ La bibliothèque a déjà la version {old['version']} : augmente "version" dans mod.json.", 1)
+        if apply and r.has_code and not allow_code:
+            return finish(text + f"\n\n🧑‍💻 Ce mod contient du code : un mainteneur doit le relire puis lancer `scripts\\approuver-mod.cmd <numéro de l'issue>` (le code est compilé sur sa machine, avec le jeu).", 1)
         if apply:
             dest = os.path.join(LIB, mid)
             if os.path.isdir(dest): shutil.rmtree(dest)
             shutil.copytree(folder, dest, ignore=shutil.ignore_patterns(".*", "build"))
             text += f"\n\n📦 Ajouté à la bibliothèque : `library/mods/{mid}`."
+            if id_file:
+                with open(id_file, "w") as o: o.write(mid)
             if os.environ.get("GITHUB_OUTPUT"):
                 with open(os.environ["GITHUB_OUTPUT"], "a") as o: o.write(f"mod_id={mid}\nmod_version={r.manifest['version']}\nmod_name={r.manifest['name']}\n")
         else:
