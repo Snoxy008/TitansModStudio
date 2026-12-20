@@ -190,6 +190,27 @@ namespace TMS.Setup
                 Process.Start(new ProcessStartInfo("cmd.exe", $"/c ping -n 3 127.0.0.1 >nul & del /f /q \"{setup}\"") { CreateNoWindow = true, UseShellExecute = false });
         }
 
+        /// <summary>Lance le jeu sans variables DOORSTOP_* héritées (sinon BepInEx ne se charge pas).</summary>
+        public static void LaunchGame(string game)
+        {
+            var psi = new ProcessStartInfo(Path.Combine(game, GameExe)) { WorkingDirectory = game, UseShellExecute = false };
+            foreach (var k in psi.EnvironmentVariables.Keys.Cast<string>().Where(k => k.StartsWith("DOORSTOP", StringComparison.OrdinalIgnoreCase)).ToList())
+                psi.EnvironmentVariables.Remove(k);
+            Process.Start(psi);
+        }
+
+        /// <summary>Retire l'ancienne application Titans Mod Studio (versions 2.x) : dossier et raccourcis.</summary>
+        public static void RemoveOldStudio(string dir, Action<string> log)
+        {
+            log("Retrait de l'ancienne application Titans Mod Studio…");
+            foreach (var p in Process.GetProcessesByName("TitansModStudio")) { try { p.Kill(); p.WaitForExit(3000); } catch { } }
+            foreach (var lnk in new[] { Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Titans Mod Studio.lnk"), Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Titans Mod Studio.lnk") })
+                try { if (File.Exists(lnk)) File.Delete(lnk); } catch { }
+            var old = string.IsNullOrEmpty(dir) ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "TitansModStudio") : dir;
+            if (Directory.Exists(old) && File.Exists(Path.Combine(old, "TitansModStudio.exe")))
+                try { Directory.Delete(old, true); } catch { /* fichiers encore ouverts : retirés au prochain passage */ }
+        }
+
         public static void WaitForExit(int pid)
         {
             try { var p = Process.GetProcessById(pid); p.WaitForExit(30000); } catch { }

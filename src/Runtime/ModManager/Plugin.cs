@@ -14,7 +14,7 @@ namespace ModManager
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "snoxy.titanstamer.modmanager";
-        public const string Version = "2.0.0";
+        public const string Version = "3.0.1";
 
         internal static Plugin Instance;
         internal static ManualLogSource Log;

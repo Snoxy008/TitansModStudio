@@ -283,14 +283,7 @@ namespace ModManager
         {
             try
             {
-                var psi = new System.Diagnostics.ProcessStartInfo("cmd.exe",
-                    "/c ping -n 3 127.0.0.1 >nul & start \"\" \"" + Paths.ExecutablePath + "\"")
-                {
-                    WorkingDirectory = Paths.GameRootPath,
-                    CreateNoWindow = true,
-                    UseShellExecute = false,
-                };
-                System.Diagnostics.Process.Start(psi);
+                System.Diagnostics.Process.Start(Tms.CleanStart("cmd.exe", "/c ping -n 3 127.0.0.1 >nul & start \"\" \"" + Paths.ExecutablePath + "\""));
             }
             catch (Exception e)
             {

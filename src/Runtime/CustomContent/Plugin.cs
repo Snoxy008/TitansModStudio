@@ -14,7 +14,7 @@ namespace CustomContent
     /// Contenu perso : nouveaux personnages, skins (vêtements/sprites remplacés) et accessoires,
     /// chargés depuis BepInEx\CustomContent. Voir le README de ce dossier.
     /// </summary>
-    [BepInPlugin(Guid, "TMS · Contenu (persos, skins, accessoires)", "2.0.0")]
+    [BepInPlugin(Guid, "TMS · Contenu (persos, skins, accessoires)", "3.0.1")]
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "snoxy.titanstamer.customcontent";

@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.Linq;
 using System.IO;
 using System.Net;
 using System.Text;
@@ -129,8 +130,20 @@ namespace ModManager
             RestartReady = false;
             var bat = WriteApplyScript();
             if (Environment.GetEnvironmentVariable("TMS_NO_RESTART") == "1") { Plugin.Log.LogInfo("Mise à jour prête (test, pas de redémarrage) : " + bat); return; }
-            Process.Start(new ProcessStartInfo("cmd.exe", "/c \"" + bat + "\"") { WorkingDirectory = Paths.GameRootPath, CreateNoWindow = true, UseShellExecute = false });
+            Process.Start(CleanStart("cmd.exe", "/c \"" + bat + "\""));
             UnityEngine.Application.Quit();
+        }
+
+        /// <summary>
+        /// Lance un programme sans les variables DOORSTOP_* héritées du jeu. Sinon le jeu relancé
+        /// croit BepInEx déjà chargé et démarre SANS mods (ni bouton MODS).
+        /// </summary>
+        public static ProcessStartInfo CleanStart(string file, string args)
+        {
+            var psi = new ProcessStartInfo(file, args) { WorkingDirectory = Paths.GameRootPath, CreateNoWindow = true, UseShellExecute = false };
+            foreach (var k in psi.EnvironmentVariables.Keys.Cast<string>().Where(k => k.StartsWith("DOORSTOP", StringComparison.OrdinalIgnoreCase)).ToList())
+                psi.EnvironmentVariables.Remove(k);
+            return psi;
         }
 
         /// <summary>Écrit le script qui remplace les fichiers une fois le jeu fermé, puis relance le jeu.</summary>

@@ -24,6 +24,15 @@ namespace TMS.Setup
             bool Has(string name) => args.Contains(name);
 
             if (Has("--uninstall")) { RunUninstall(); return 0; }
+            // Ancienne application (2.x) qui demande sa mise à jour : on migre vers l'installation dans le jeu.
+            if (Arg("--update") != null)
+            {
+                try { Setup.WaitForExit(int.TryParse(Arg("--pid"), out var p) ? p : 0); } catch { }
+                try { File.Delete(Arg("--update")); } catch { }
+                var mig = new SetupForm(SetupForm.Mode.Install, null, null, Arg("--game"), true, 0) { OldStudioDir = Arg("--dir") };
+                Application.Run(mig);
+                return mig.ExitCode;
+            }
             if (Arg("--capture") != null)
             {
                 // test : dessine la fenêtre dans un PNG sans l'afficher
@@ -65,6 +74,7 @@ namespace TMS.Setup
         private readonly bool relaunch;
         private readonly int pid;
         public bool Silent, NoShortcuts, NoRegistry;
+        public string OldStudioDir;
         public int ExitCode;
 
         private readonly TextBox gameBox = new TextBox();
@@ -197,6 +207,7 @@ namespace TMS.Setup
                 bar.Indeterminate = true;
                 await Setup.EnsureBepInEx(game, Log);
                 await Task.Run(() => Setup.InstallPackage(zip, game, version, Log));
+                await Task.Run(() => Setup.RemoveOldStudio(OldStudioDir, Log));
                 if (!NoRegistry) Setup.RegisterUninstall(game, version);
                 if (zipArg == null) try { File.Delete(zip); } catch { }
 
@@ -235,7 +246,7 @@ namespace TMS.Setup
 
         private void Launch()
         {
-            try { Process.Start(new ProcessStartInfo(Path.Combine(installedGame, Setup.GameExe)) { WorkingDirectory = installedGame }); } catch { }
+            try { Setup.LaunchGame(installedGame); } catch { }
         }
     }
 

@@ -12,7 +12,7 @@
     <Nullable>disable</Nullable>
     <AssemblyName>TitansModStudio-Setup</AssemblyName>
     <RootNamespace>TMS.Setup</RootNamespace>
-    <Version>3.0.0</Version>
+    <Version>3.0.1</Version>
     <Product>Titans Mod Studio — Installation</Product>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
